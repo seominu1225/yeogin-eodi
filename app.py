@@ -1,0 +1,620 @@
+"""여긴어디 — 사진으로 찾는 여행지 (Streamlit 진입점)
+
+이 파일은 화면 구성만 담당한다. 실제 로직은 아래 모듈에 있다.
+- 상태 관리: core/trip.py (TripState)
+- 위치 찾기: locate/  · 주변 추천: recommend/  · 지도·스타일: view/
+
+Streamlit은 버튼을 누르거나 입력이 바뀔 때마다 이 파일 전체를 처음부터 다시 실행한다.
+그래서 모든 결과를 st.session_state에 넣어 두고, 무거운 작업(OCR, API 조회)은 버튼을 눌렀을 때만 한다.
+"""
+from __future__ import annotations
+
+import streamlit as st
+from streamlit_folium import st_folium
+
+from core.config import API_KEY_NAMES, CITIES, CITY_NONE, REC_CATEGORY_INFO, REC_DEFAULT_RADIUS_KM, get_key
+from core.models import PhotoInput, Place, TripArea, UserHint
+from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
+from locate.exif_reader import PhotoOpenError, file_hash, make_thumbnail, open_image, read_gps, read_taken_at
+from locate.locator import MSG_NOT_FOUND, Locator
+from locate.ocr import EasyOcrEngine
+from locate.place_search import KakaoPlaceSearcher
+from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
+from view import map_view
+from view.style import BASIS_TEXT, badge, css, esc, logo_html, note, num_badge, title
+
+st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
+
+TABS = ["사진 올리기", "위치 결과", "주변 정보", "장소 목록", "이동 정보"]
+MODE_LABELS = {"walk": "도보", "transit": "대중교통", "car": "자동차"}
+UPLOAD_TYPES = ["jpg", "jpeg", "png", "heic", "heif"]
+
+
+# ---------------------------------------------------------------
+# 상태 준비
+# ---------------------------------------------------------------
+def init_state() -> None:
+    ss = st.session_state
+    ss.setdefault("trip", TripState())
+    ss.setdefault("uploader_key", 0)        # 업로드 위젯을 비울 때마다 1씩 올린다
+    ss.setdefault("flash", [])              # 다시 실행된 뒤에 보여줄 안내 문구
+    ss.setdefault("sel_photo", None)        # 위치 결과 탭에서 고른 사진
+    ss.setdefault("nearby_place", None)     # 주변 정보 탭의 기준 장소
+    ss.setdefault("fix_open", {})           # 사진별 "위치가 달라요" 열림 여부
+    ss.setdefault("manual_results", {})     # 사진별 직접 검색 결과
+    ss.setdefault("merge_ignored", set())   # "따로 두기"를 고른 중복 장소 쌍
+    # 다른 탭으로 보내는 버튼은 goto_tab에 적어 두고, 탭 위젯을 만들기 전에 반영한다
+    if ss.get("goto_tab"):
+        ss["main_tab"] = ss.pop("goto_tab")
+
+
+def trip() -> TripState:
+    return st.session_state["trip"]
+
+
+def flash(msg: str, kind: str = "info") -> None:
+    st.session_state["flash"].append((kind, msg))
+
+
+def show_flash() -> None:
+    for kind, msg in st.session_state["flash"]:
+        {"success": st.success, "warning": st.warning, "error": st.error}.get(kind, st.info)(msg)
+    st.session_state["flash"] = []
+
+
+def current_theme() -> str:
+    try:
+        return st.context.theme.type or "light"
+    except Exception:
+        return "light"
+
+
+# ---------------------------------------------------------------
+# 무거운 객체·외부 서비스
+# ---------------------------------------------------------------
+@st.cache_resource(show_spinner="글자 인식 모델을 불러오는 중이에요 (처음 한 번만)")
+def get_ocr_engine() -> EasyOcrEngine:
+    """EasyOCR Reader는 무거워서 앱 전체에서 한 번만 만든다."""
+    return EasyOcrEngine()
+
+
+def get_searcher() -> KakaoPlaceSearcher:
+    return KakaoPlaceSearcher()
+
+
+def get_tour() -> TourApiClient:
+    return TourApiClient()
+
+
+def trip_area() -> TripArea:
+    city = st.session_state.get("city", CITY_NONE)
+    city = None if city == CITY_NONE else city
+    center, radius = CITIES.get(city, (None, 20)) if city else (None, 20)
+    modes = [m for m in MODE_LABELS if st.session_state.get(f"mode_{m}", m in ("walk", "transit"))]
+    return TripArea(city=city, center=center, radius_km=radius, modes=modes)
+
+
+def missing_keys(names: list[str]) -> list[str]:
+    return [API_KEY_NAMES[n] for n in names if not get_key(n)]
+
+
+# ---------------------------------------------------------------
+# 사진 받기 (이어서 추가하기)
+# ---------------------------------------------------------------
+def ingest(files) -> None:
+    """업로드 위젯의 사진을 '내 사진 목록'으로 옮긴다. 그 뒤 위젯은 key를 바꿔 비운다."""
+    if not files:
+        return
+    if len(files) > MAX_PHOTOS_PER_UPLOAD:
+        flash(f"한 번에 최대 {MAX_PHOTOS_PER_UPLOAD}장까지 올릴 수 있어요. 앞의 {MAX_PHOTOS_PER_UPLOAD}장만 받았어요.", "warning")
+        files = files[:MAX_PHOTOS_PER_UPLOAD]
+    added = 0
+    for f in files:
+        data = f.getvalue()
+        pid = file_hash(data)
+        if trip().has_photo(pid):
+            flash(f"'{f.name}'은(는) 이미 올린 사진이에요.", "info")
+            continue
+        try:
+            img = open_image(data)
+            photo = PhotoInput(
+                photo_id=pid, file_path="", thumbnail=make_thumbnail(img, 320),
+                taken_at=read_taken_at(img), gps=read_gps(img), hint=UserHint(), file_name=f.name,
+            )
+            preview = make_thumbnail(img, 900)
+        except PhotoOpenError:
+            flash(f"'{f.name}'은(는) 열 수 없는 사진이라 건너뛰었어요. (손상되었거나 지원하지 않는 형식)", "warning")
+            continue
+        trip().add_photo(photo, data, preview)
+        added += 1
+    if added:
+        flash(f"사진 {added}장을 추가했어요. '여기가 어딘지 찾기'를 누르면 새 사진만 분석해요.", "success")
+    st.session_state["uploader_key"] += 1  # 위젯 비우기
+    st.rerun()
+
+
+def uploader(where: str, label: str, compact: bool = False) -> None:
+    files = st.file_uploader(
+        label, type=UPLOAD_TYPES, accept_multiple_files=True,
+        key=f"up_{where}_{st.session_state['uploader_key']}",
+        label_visibility="collapsed" if compact else "visible",
+    )
+    ingest(files)
+
+
+# ---------------------------------------------------------------
+# 작업 (버튼을 눌렀을 때만 실행)
+# ---------------------------------------------------------------
+def run_locate() -> None:
+    pending = trip().pending_photos()
+    if not pending:
+        return
+    missing = missing_keys(["KAKAO_REST_API_KEY"])
+    if missing:
+        flash(f"{', '.join(missing)}가 .env에 없어요. 장소 검색 없이는 위치를 찾기 어려워요. "
+              "사이드바의 '데모 모드로 체험하기'를 눌러 보세요.", "warning")
+    bar = st.progress(0.0, text="준비 중")
+    area = trip_area()
+    try:
+        engine = get_ocr_engine()
+    except Exception:
+        engine = None
+        flash("글자 인식 모델을 불러오지 못해 OCR 없이 찾았어요. (인터넷 연결 확인 후 다시 시도)", "warning")
+    for i, photo in enumerate(pending):
+        num = trip().photo_number(photo.photo_id)
+
+        def progress(step: str, i=i, num=num):
+            bar.progress(i / len(pending), text=f"사진 {num} · {step}")
+
+        locator = Locator(get_searcher(), engine, area, progress)
+        try:
+            image = open_image(trip().photo_bytes[photo.photo_id])
+        except PhotoOpenError:
+            image = None
+        located = locator.locate(photo, image)
+        trip().apply_located(located)
+    bar.progress(1.0, text="완료")
+    found = sum(1 for p in pending if trip().located[p.photo_id].place)
+    flash(f"사진 {len(pending)}장 중 {found}장의 위치를 찾았어요.", "success" if found else "warning")
+    st.session_state["sel_photo"] = pending[0].photo_id
+    st.session_state["goto_tab"] = "위치 결과"
+    st.rerun()
+
+
+def load_recommendations(place: Place, radius_km: float) -> None:
+    missing = missing_keys(["KAKAO_REST_API_KEY", "TOUR_API_KEY"])
+    with st.spinner(f"{place.name} 주변을 찾는 중이에요"):
+        recs, warns = recommend_nearby(place, get_searcher(), get_tour(), radius_km, exclude=trip().places)
+    if missing and not warns:
+        warns = [f"{', '.join(missing)}가 없어 일부 결과만 보여요."]
+    t = trip()
+    t.recs[place.place_id] = recs
+    t.rec_radius[place.place_id] = radius_km
+    t.rec_warnings[place.place_id] = warns
+
+
+# ---------------------------------------------------------------
+# 버튼 콜백 (위젯 값을 바꾸는 일은 콜백에서 해야 한다)
+# ---------------------------------------------------------------
+def go_nearby(place_id: str) -> None:
+    st.session_state["nearby_place"] = place_id
+    st.session_state["goto_tab"] = "주변 정보"
+
+
+def go_tab(name: str) -> None:
+    st.session_state["goto_tab"] = name
+
+
+def toggle_fix(photo_id: str) -> None:
+    st.session_state["fix_open"][photo_id] = not st.session_state["fix_open"].get(photo_id, False)
+
+
+def delete_photo(photo_id: str) -> None:
+    num = trip().photo_number(photo_id)
+    trip().remove_photo(photo_id)
+    if st.session_state.get("sel_photo") == photo_id:
+        st.session_state["sel_photo"] = None
+    flash(f"사진 {num}을(를) 지웠어요.", "info")
+
+
+def choose_candidate(photo_id: str, cand) -> None:
+    place = trip().confirm_candidate(photo_id, cand)
+    st.session_state["fix_open"][photo_id] = False
+    st.session_state["manual_results"].pop(photo_id, None)
+    if place:
+        flash(f"위치를 '{place.name}'(으)로 정했어요.", "success")
+
+
+def add_recommended(place: Place) -> None:
+    if trip().add_recommended(place):
+        flash(f"'{place.name}'을(를) 내 장소 목록 끝에 추가했어요.", "success")
+
+
+def merge_places(keep_id: str, drop_id: str) -> None:
+    trip().remove_place(drop_id)
+    flash("같은 장소를 하나로 합쳤어요.", "success")
+
+
+def reset_all() -> None:
+    keep = {"city", "mode_walk", "mode_transit", "mode_car"}
+    for k in list(st.session_state.keys()):
+        if k not in keep:
+            del st.session_state[k]
+
+
+# ---------------------------------------------------------------
+# 사이드바
+# ---------------------------------------------------------------
+def sidebar(theme: str) -> None:
+    with st.sidebar:
+        st.markdown(logo_html(theme, 150), unsafe_allow_html=True)
+        st.caption("사진으로 찾는 여행지")
+        st.selectbox("여행 도시", [CITY_NONE, *CITIES.keys()], key="city")
+        st.caption("도시를 정하면 인식이 더 정확해져요")
+        st.markdown("**이동수단**")
+        for m, label in MODE_LABELS.items():
+            st.checkbox(label, value=m in ("walk", "transit"), key=f"mode_{m}")
+        with st.popover("＋ 사진 추가", width="stretch"):
+            uploader("side", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+        st.divider()
+        st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", disabled=True,
+                  help="M3에서 연결 예정")
+        st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요")
+        if trip().photos:
+            with st.popover("처음부터 다시", width="stretch"):
+                st.write("올린 사진과 결과를 모두 지울까요?")
+                st.button("네, 모두 지우기", type="primary", on_click=reset_all, key="reset_yes")
+
+
+# ---------------------------------------------------------------
+# 제목 (상황에 맞게 바뀐다)
+# ---------------------------------------------------------------
+def header() -> None:
+    t = trip()
+    tab = st.session_state.get("main_tab", TABS[0])
+    n_photos, n_places = len(t.photos), len(t.places)
+    if tab == "위치 결과" and st.session_state.get("sel_photo") in t.located:
+        lp = t.located[st.session_state["sel_photo"]]
+        main = f"여기는 {lp.place.name}이에요" if lp.place else "이 사진은 위치를 찾지 못했어요"
+        sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
+    elif tab == "주변 정보" and t.get_place(st.session_state.get("nearby_place") or ""):
+        p = t.get_place(st.session_state["nearby_place"])
+        main, sub = f"{p.name} 근처에는 이런 곳이 있어요", "반경 안의 장소를 가까운 순으로 보여줘요"
+    elif tab == "이동 정보" and n_places >= 2:
+        main, sub = f"{t.places[0].name}에서 {t.places[-1].name}까지", "이웃한 두 장소 사이의 이동 방법이에요"
+    elif t.located:
+        main = f"사진 {n_photos}장, 장소 {n_places}곳을 찾았어요"
+        sub = "사진을 더 올리면 이어서 분석해요"
+    else:
+        main = "사진 한 장이면, 여기가 어딘지 알려드려요"
+        sub = "2장 이상 올리면 장소 사이의 거리와 이동 방법까지 보여줘요"
+    st.markdown(title(main, sub), unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------
+# ① 사진 올리기
+# ---------------------------------------------------------------
+def tab_upload() -> None:
+    t = trip()
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        if not t.photos:
+            uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · JPG, PNG, HEIC · 한 번에 최대 10장")
+        else:
+            st.markdown(f"**올린 사진 {len(t.photos)}장**")
+            cols = st.columns(4)
+            for i, photo in enumerate(t.photos):
+                with cols[i % 4]:
+                    photo_tile(photo, i + 1)
+            with cols[len(t.photos) % 4]:
+                with st.popover("＋ 추가", width="stretch"):
+                    uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+    with right:
+        with st.container(border=True, key="card-howto"):
+            st.markdown("**이렇게 알려드려요**")
+            st.markdown(
+                f'<div class="ye-info-step">{badge("1장")}<div><div class="ye-strong">어디인지와 주변 정보</div>'
+                '<div class="ye-muted">장소 이름, 주소, 근처 볼거리·먹을거리·잘 곳</div></div></div>'
+                f'<div class="ye-info-step">{badge("2장+", "blue")}<div><div class="ye-strong">거리와 이동 방법</div>'
+                '<div class="ye-muted">정한 순서대로 장소를 잇고, 도보·대중교통·자동차로 얼마나 걸리는지</div></div></div>',
+                unsafe_allow_html=True,
+            )
+        with st.container(border=True, key="card-tip"):
+            st.markdown("**더 정확하게 찾으려면**")
+            st.markdown(
+                '<div class="ye-muted">카메라로 찍은 <b>원본 사진</b>을 올리세요. 위치 정보(GPS)가 남아 있으면 바로 찾아요. '
+                '<b>간판</b>이나 건물 이름이 보이는 사진도 좋아요. 인스타그램은 위치 태그가 보이게 '
+                '<b>게시물 전체</b>를 캡처해 주세요.</div>',
+                unsafe_allow_html=True,
+            )
+        pending = len(t.pending_photos())
+        label = "여기가 어딘지 찾기" + (f" ({pending}장)" if pending and t.located else "")
+        if st.button(label, type="primary", width="stretch", disabled=pending == 0, key="locate_btn"):
+            run_locate()
+        if t.photos and pending == 0:
+            st.caption("모든 사진을 분석했어요. 사진을 더 올리면 새 사진만 분석해요.")
+
+
+def photo_tile(photo: PhotoInput, number: int) -> None:
+    t = trip()
+    lp = t.located.get(photo.photo_id)
+    with st.container(border=True, key=f"card-photo-{photo.photo_id}"):
+        status = "분석 전" if lp is None else (lp.place.name if lp.place else "위치 미확인")
+        st.markdown(f'<div class="ye-row">{num_badge(number, 22)}<span class="ye-muted">{esc(status)}</span></div>',
+                    unsafe_allow_html=True)
+        st.image(photo.thumbnail, width="stretch")
+        if photo.gps:
+            st.caption("📍 GPS 있음")
+        with st.expander("장소 정보 입력", expanded=False):
+            with st.form(key=f"hint_{photo.photo_id}", border=False):
+                text = st.text_input("장소 이름·주소 (선택)", value=photo.hint.place_text,
+                                     placeholder="예: 롯데월드, 해운대", key=f"hint_text_{photo.photo_id}")
+                memo = st.text_input("메모 (선택)", value=photo.hint.memo, key=f"hint_memo_{photo.photo_id}")
+                if st.form_submit_button("저장", width="stretch"):
+                    changed = text.strip() != photo.hint.place_text
+                    photo.hint.place_text = text.strip()
+                    t.update_memo(photo.photo_id, memo.strip())
+                    if changed and lp is not None:
+                        # 장소 정보를 바꾸면 그 사진만 다시 분석한다
+                        t.located.pop(photo.photo_id, None)
+                        st.session_state["flash"].append(("info", f"사진 {number}을(를) 다시 분석할게요. '여기가 어딘지 찾기'를 눌러 주세요."))
+                    st.rerun()
+        st.button("삭제", key=f"del_{photo.photo_id}", on_click=delete_photo, args=(photo.photo_id,),
+                  width="stretch")
+
+
+# ---------------------------------------------------------------
+# ② 위치 결과
+# ---------------------------------------------------------------
+def tab_location(theme: str) -> None:
+    t = trip()
+    located_ids = [p.photo_id for p in t.photos if p.photo_id in t.located]
+    if not located_ids:
+        st.info("사진을 올리고 '여기가 어딘지 찾기'를 누르면 여기에 결과가 나와요.")
+        return
+    duplicate_question()
+    if st.session_state.get("sel_photo") not in located_ids:
+        st.session_state["sel_photo"] = located_ids[0]
+    left, right = st.columns([2, 3], gap="large")
+    with right:
+        st.pills("사진 선택", located_ids, key="sel_photo", required=True, label_visibility="collapsed",
+                 format_func=lambda pid: f"사진 {t.photo_number(pid)}")
+    pid = st.session_state["sel_photo"]
+    lp = t.located[pid]
+    place_num = t.place_index(lp.place.place_id) + 1 if lp.place else t.photo_number(pid)
+    with left:
+        st.markdown(num_badge(place_num), unsafe_allow_html=True)
+        st.image(t.previews.get(pid) or lp.photo.thumbnail, width="stretch")
+        if lp.place:
+            result_card(lp)
+            b1, b2 = st.columns(2)
+            b1.button("주변 둘러보기", type="primary", width="stretch", key=f"near_{pid}",
+                      on_click=go_nearby, args=(lp.place.place_id,))
+            b2.button("위치가 달라요", width="stretch", key=f"fix_{pid}", on_click=toggle_fix, args=(pid,))
+            if st.session_state["fix_open"].get(pid):
+                fix_panel(pid)
+        else:
+            with st.container(border=True, key=f"card-unknown-{pid}"):
+                st.markdown(f"**{MSG_NOT_FOUND}**")
+                for w in lp.warnings:
+                    if w != MSG_NOT_FOUND:
+                        st.markdown(note(w, "warn"), unsafe_allow_html=True)
+                if lp.ocr_texts:
+                    st.caption("사진에서 읽은 글자: " + ", ".join(lp.ocr_texts[:6]))
+                fix_panel(pid)
+    with right:
+        focus = lp.place if lp.place else None
+        if t.places:
+            st_folium(map_view.places_map(t.places, theme, connect=False, focus=focus),
+                      height=520, use_container_width=True, returned_objects=[], key=f"locmap_{theme}")
+        else:
+            st.info("아직 지도에 표시할 장소가 없어요.")
+
+
+def result_card(lp) -> None:
+    place = lp.place
+    with st.container(border=True, key=f"card-result-{lp.photo.photo_id}"):
+        cats = [c.strip() for c in place.category.split(">")][-2:] if place.category else []
+        badges = "".join(badge(c, "blue" if i else "") for i, c in enumerate(cats))
+        st.markdown(badges, unsafe_allow_html=True)
+        st.markdown(f'<div class="ye-place-name">{esc(place.name)}</div>'
+                    f'<div class="ye-muted">{esc(place.address)}</div>', unsafe_allow_html=True)
+        label, desc = BASIS_TEXT.get(place.basis, ("", ""))
+        if place.basis == "ocr":
+            desc = f"사진 속 글자 '{place.basis_text}'를 읽어서 찾았어요"
+        elif place.basis == "user":
+            desc = f"적어 주신 '{place.basis_text}'로 찾았어요"
+        st.markdown(f'<div class="ye-note ok">✓ {esc(desc)} {badge(label, "ok")}</div>', unsafe_allow_html=True)
+        if lp.ocr_texts and place.basis != "ocr":
+            st.caption("사진에서 읽은 글자: " + ", ".join(lp.ocr_texts[:6]))
+        if place.memo:
+            st.caption(f"📝 {place.memo}")
+        for w in lp.warnings:
+            st.markdown(note(w, "warn"), unsafe_allow_html=True)
+
+
+def fix_panel(pid: str) -> None:
+    """후보 목록에서 고르거나 직접 검색해 위치를 정한다."""
+    t = trip()
+    lp = t.located[pid]
+    others = [c for c in lp.candidates if not (lp.place and c.place_id and c.place_id == lp.place.place_id.replace("photo:", ""))]
+    if lp.place:
+        others = [c for c in lp.candidates if c.name != lp.place.name]
+    if others:
+        st.markdown("**다른 후보**")
+        for i, c in enumerate(others):
+            label = BASIS_TEXT.get(c.basis, ("", ""))[0]
+            col1, col2 = st.columns([4, 1])
+            col1.markdown(f"**{esc(c.name)}** {badge(label, 'gray')}<br><span class='ye-muted'>{esc(c.address)}</span>",
+                          unsafe_allow_html=True)
+            col2.button("선택", key=f"cand_{pid}_{i}", on_click=choose_candidate, args=(pid, c))
+    st.markdown("**직접 검색**")
+    with st.form(key=f"manual_{pid}", border=False):
+        q = st.text_input("장소 이름이나 주소", key=f"manual_q_{pid}", placeholder="예: 롯데월드타워",
+                          label_visibility="collapsed")
+        if st.form_submit_button("검색"):
+            locator = Locator(get_searcher(), None, trip_area())
+            res = locator.search_manual(q) if q.strip() else []
+            st.session_state["manual_results"][pid] = res
+            if locator.api_errors:
+                st.warning(locator.api_errors[0].user_message)
+            elif not res:
+                st.info("검색 결과가 없어요. 다른 이름으로 검색해 보세요.")
+    for i, c in enumerate(st.session_state["manual_results"].get(pid, [])[:6]):
+        col1, col2 = st.columns([4, 1])
+        col1.markdown(f"**{esc(c.name)}**<br><span class='ye-muted'>{esc(c.address)}</span>", unsafe_allow_html=True)
+        col2.button("선택", key=f"man_{pid}_{i}", on_click=choose_candidate, args=(pid, c))
+
+
+def duplicate_question() -> None:
+    """두 사진이 같은 장소로 확정되면 하나로 합칠지 묻는다."""
+    t = trip()
+    for a, b in t.duplicate_pairs():
+        key = (a.place_id, b.place_id)
+        if key in st.session_state["merge_ignored"]:
+            continue
+        with st.container(border=True, key=f"card-dup-{a.place_id}-{b.place_id}".replace(":", "_")):
+            st.markdown(f"사진 {t.photo_number(a.photo_id)}과 사진 {t.photo_number(b.photo_id)}이 "
+                        f"같은 장소(**{esc(a.name)}**)로 나왔어요. 하나로 합칠까요?")
+            c1, c2, _ = st.columns([1, 1, 3])
+            c1.button("하나로 합치기", key=f"merge_{a.place_id}_{b.place_id}", on_click=merge_places,
+                      args=(a.place_id, b.place_id))
+            if c2.button("따로 두기", key=f"keep_{a.place_id}_{b.place_id}"):
+                st.session_state["merge_ignored"].add(key)
+                st.rerun()
+
+
+# ---------------------------------------------------------------
+# ③ 주변 정보
+# ---------------------------------------------------------------
+CAT_CHIPS = {"all": "전체", **{k: v[0] for k, v in REC_CATEGORY_INFO.items()}}
+
+
+def tab_nearby(theme: str) -> None:
+    t = trip()
+    if not t.places:
+        st.info("위치를 찾은 장소가 생기면 주변의 볼거리·놀거리·먹을거리·잘 곳을 보여드려요.")
+        return
+    ids = [p.place_id for p in t.places]
+    if st.session_state.get("nearby_place") not in ids:
+        st.session_state["nearby_place"] = ids[0]
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        st.selectbox("기준 장소", ids, key="nearby_place",
+                     format_func=lambda i: f"{t.place_index(i) + 1}. {t.get_place(i).name}")
+        base = t.get_place(st.session_state["nearby_place"])
+        radius = st.select_slider("반경", [0.3, 0.5, 1.0, 1.5, 2.0, 3.0], value=REC_DEFAULT_RADIUS_KM,
+                                  format_func=lambda r: f"{r:g}km", key="nearby_radius")
+        loaded = base.place_id in t.recs and t.rec_radius.get(base.place_id) == radius
+        if not loaded:
+            if st.button("주변 정보 찾기", type="primary", width="stretch", key="load_recs"):
+                load_recommendations(base, radius)
+                st.rerun()
+            st.caption("버튼을 누르면 한국관광공사 TourAPI와 카카오에서 주변 장소를 찾아요.")
+        cat = st.pills("카테고리", list(CAT_CHIPS), key="nearby_cat", default="all", required=True,
+                       format_func=lambda c: CAT_CHIPS[c], label_visibility="collapsed")
+        shown: list[tuple[Place, float]] = []
+        if loaded:
+            for w in t.rec_warnings.get(base.place_id, []):
+                st.markdown(note(w, "warn"), unsafe_allow_html=True)
+            recs = t.recs[base.place_id]
+            cats = list(REC_CATEGORY_INFO) if cat == "all" else [cat]
+            for c in cats:
+                rec = recs.get(c)
+                if rec:
+                    shown += [(p, d) for p, d in zip(rec.places, rec.distances_km)
+                              if t.place_index(p.place_id) < 0]  # 이미 목록에 넣은 장소는 빼기
+            shown.sort(key=lambda x: x[1])
+            if not shown:
+                st.info("주변에 없어요. 반경을 넓혀 보세요.")
+            for p, d in shown:
+                nearby_card(p, d)
+    with right:
+        st_folium(map_view.nearby_map(base, t.place_index(base.place_id) + 1, [p for p, _ in shown], radius, theme),
+                  height=560, use_container_width=True, returned_objects=[], key=f"nearmap_{theme}")
+
+
+def nearby_card(p: Place, dist_km: float) -> None:
+    with st.container(border=True, key=f"card-near-{p.place_id}".replace(":", "_")):
+        c1, c2, c3 = st.columns([1, 3, 1.3], vertical_alignment="center")
+        with c1:
+            if p.thumbnail_url:
+                st.image(p.thumbnail_url, width="stretch")
+            else:
+                st.markdown('<div class="ye-thumb-empty"></div>', unsafe_allow_html=True)
+        with c2:
+            src = badge("TourAPI", "gray") if p.data_source == "tourapi" else ""
+            st.markdown(f'<div class="ye-strong">{esc(p.name)}</div>'
+                        f'<div class="ye-muted">{esc(p.category)} {src}</div>', unsafe_allow_html=True)
+        with c3:
+            dist = f"{dist_km * 1000:.0f}m" if dist_km < 1 else f"{dist_km:.1f}km"
+            st.markdown(f'<div class="ye-strong" style="text-align:right">도보 {walk_minutes(dist_km)}분</div>'
+                        f'<div class="ye-muted" style="text-align:right">{dist}</div>', unsafe_allow_html=True)
+        st.button("내 장소에 추가", key=f"add_{p.place_id}", on_click=add_recommended, args=(p,), width="stretch")
+
+
+# ---------------------------------------------------------------
+# ④ 장소 목록 / ⑤ 이동 정보 (M3에서 완성)
+# ---------------------------------------------------------------
+def tab_places(theme: str) -> None:
+    t = trip()
+    if not t.places:
+        st.info("위치를 찾은 장소가 여기에 순서대로 모여요.")
+        return
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        for i, p in enumerate(t.places, start=1):
+            with st.container(border=True, key=f"card-place-{p.place_id}".replace(":", "_")):
+                st.markdown(f'<div class="ye-row">{num_badge(i)}<div><div class="ye-strong">{esc(p.name)}</div>'
+                            f'<div class="ye-muted">{esc(p.address)}</div></div></div>', unsafe_allow_html=True)
+                if p.memo:
+                    st.caption(f"📝 {p.memo}")
+    with right:
+        st_folium(map_view.places_map(t.places, theme), height=520, use_container_width=True,
+                  returned_objects=[], key=f"placemap_{theme}")
+
+
+def tab_travel(theme: str) -> None:
+    if len(trip().places) < 2:
+        st.info("사진을 2장 이상 올리면 장소 사이 이동 방법을 볼 수 있어요.")
+        return
+    st.info("이동 정보는 준비 중이에요.")
+
+
+# ---------------------------------------------------------------
+# 출처 표기 (모든 탭 공통)
+# ---------------------------------------------------------------
+def footer() -> None:
+    st.markdown(
+        '<div class="ye-footer">데이터 출처: 카카오(장소 검색·길찾기) · 한국관광공사 TourAPI(주변 관광정보) · '
+        "ODsay LAB(대중교통 길찾기) · 지도 © OpenStreetMap contributors</div>",
+        unsafe_allow_html=True,
+    )
+
+
+# ---------------------------------------------------------------
+# 화면 조립
+# ---------------------------------------------------------------
+def main() -> None:
+    init_state()
+    theme = current_theme()
+    st.markdown(css(theme), unsafe_allow_html=True)
+    sidebar(theme)
+    header()
+    show_flash()
+    tabs = st.tabs(TABS, key="main_tab", on_change="rerun")
+    renderers = [tab_upload, lambda: tab_location(theme), lambda: tab_nearby(theme),
+                 lambda: tab_places(theme), lambda: tab_travel(theme)]
+    for tab, render in zip(tabs, renderers):
+        with tab:
+            # 선택된 탭만 그린다 (지도·위젯이 많아 모든 탭을 그리면 느리다)
+            if tab.open is False:
+                continue
+            try:
+                render()
+            except Exception as e:  # 한 탭에 문제가 생겨도 앱 전체가 멈추지 않게
+                st.error(f"화면을 그리는 중 문제가 생겼어요: {e}")
+    footer()
+
+
+main()
