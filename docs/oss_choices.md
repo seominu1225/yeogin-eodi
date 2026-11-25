@@ -52,6 +52,11 @@
 - 주소 검색 `/v2/local/search/address.json`: address_type이 REGION이면 지역명 → "지역 힌트" 판단에 사용
 - 카테고리 코드: AT4 관광명소, CT1 문화시설, FD6 음식점, CE7 카페, AD5 숙박 (core/config.py에 상수)
 - 오류 코드: -401(HTTP 401) 키 오류, -10(HTTP 400) 쿼터 초과, -3/-5(HTTP 403) 앱 설정·권한 문제 → core/errors.py에서 종류별 안내 문구로 변환
+- **실제 호출로 확인 (2026-11-26)**: 문서와 같은 구조. 단, 검색 결과 순서에서 두 가지를 발견해 점수 방식을 고침
+  1. 좌표·반경을 주면 정확도순에 거리가 섞인다 — 서울시청 기준 "서울스카이" 검색에서 정확한 '서울스카이'가 6위
+     → 범위 검색은 15건을 받아 이름 유사도로 다시 정렬
+  2. "LOTTE WORLD MALL" 검색 1위가 몰 안의 옷 가게("무신사 스탠다드 롯데월드몰 잠실점")
+     → 검색어가 '…점'이 아니면 지점·입점 매장을 뒤로
 
 ## 환경변수·테스트
 | 선택 | 대안 | 고른 이유 |
@@ -69,7 +74,10 @@
 - 위치기반 관광정보조회 요청 변수: serviceKey, MobileOS(ETC), MobileApp, _type(json), mapX(경도), mapY(위도), radius(최대 20000m), arrange(E=거리순), contentTypeId, numOfRows, pageNo
 - 관광 타입: 12 관광지, 14 문화시설, 15 축제공연행사, 25 여행코스, 28 레포츠, 32 숙박, 38 쇼핑, 39 음식점
 - 이용허락범위 제한 없음, 이미지는 공공누리 1유형·3유형 (사진을 비방·명예훼손, 기업 CI/BI로 쓰는 것은 금지)
-- **아직 확인 못 한 것** (문서 사이트가 JS로만 열려 내용을 못 읽음): 오퍼레이션 이름 `locationBasedList2`, 응답 JSON 구조(response.body.items.item), 출처 표시 문구 → 실제 키로 1회 호출해 확인 예정. 코드는 결과 없음(items가 빈 글자), 1건(리스트가 아님), XML 오류 응답을 모두 처리하게 방어적으로 작성
+- **실제 호출로 확인 (2026-11-26)**: 오퍼레이션 `locationBasedList2` 맞음. 응답 `response.header.resultCode="0000"`,
+  `response.body.items.item[]` (numOfRows=1이어도 리스트), 결과가 없으면 `items: ""`, 항목 필드 title·addr1·addr2·mapx·mapy·dist·
+  contenttypeid·contentid·firstimage·firstimage2·cpyrhtDivCd("Type3" 등)·tel·lDongRegnCd·lclsSystm1~3. 공공데이터포털의 일반 인증키(64자)를 params로 넘겨 정상 동작
+- 출처 표시 문구는 공식 문서에서 찾지 못함 (아래 출처 표기 표 참고)
 - 인증키: requests의 params가 자동 URL 인코딩하므로 Decoding 키를 넘긴다. Encoding 키(%가 든 키)를 넣으면 코드에서 한 번 풀어서 쓴다
 
 ## 화면 관련
@@ -99,6 +107,7 @@
   `Authorization: KakaoAK {REST 키}`, origin/destination = "경도,위도", priority RECOMMEND, summary=true →
   routes[0].result_code(0 성공, 1 경로 없음, 102/103 주변 도로 없음, 104 5m 이내), summary.distance(m), duration(초), fare.taxi, fare.toll.
   오류: 401/-401 인증, 429 또는 -10 쿼터 초과. 하루 무료 10,000건
+- 카카오모빌리티는 **실제 호출로 확인 (2026-11-26)**: 롯데월드타워→경복궁 summary.distance 18201m, duration 1380초, fare.taxi 22000, fare.toll 0 — 문서와 같음
 - ODsay (lab.odsay.com/guide/releaseReference): `searchPubTransPathT`, SX·SY(출발 경도·위도), EX·EY, apiKey, OPT.
   result.path[].info.totalTime(분), payment, busTransitCount, subwayTransitCount, totalDistance, subPath[].trafficType(1 지하철, 2 버스, 3 도보).
   오류 -98(700m 이내), -99(결과 없음). 오류 응답 형식은 문서에 없어 {code,msg}와 [{code,message}] 둘 다 처리
