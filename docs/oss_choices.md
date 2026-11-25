@@ -112,6 +112,9 @@
   result.path[].info.totalTime(분), payment, busTransitCount, subwayTransitCount, totalDistance, subPath[].trafficType(1 지하철, 2 버스, 3 도보).
   오류 -98(700m 이내), -99(결과 없음). 오류 응답 형식은 문서에 없어 {code,msg}와 [{code,message}] 둘 다 처리
 - ODsay 키에는 '/' 같은 글자가 있어 URL에 직접 붙이지 않고 requests params로 넘긴다
+- ODsay는 **실제 호출 2회로 확인 (2026-11-26, 사용자 확인 후)**: 롯데월드타워→경복궁 경로 21개, 가장 빠른 경로 47분·1750원·2호선→3호선(환승 1회).
+  필드는 문서와 같음(info.totalTime/payment/busTransitCount/subwayTransitCount/totalDistance/totalWalk, subPath[].trafficType/sectionTime/lane[].name·busNo/startName/endName).
+  오류 형식은 `{"error": {"msg": "출, 도착지가 700m이내입니다.", "code": "-98"}}` (code는 문자열). 두 노선 사이 걷기는 distance 0m로 와서 "환승 도보"로 표시
 
 ## 출처 표기 (각 약관·안내에서 확인, 2026-11-26)
 | 출처 | 확인한 조건 | 적용 |
