@@ -91,3 +91,18 @@
 
 ### 출처 표기
 - ODsay 운영정책에서 "powered by www.ODsay.com" 표기 의무 확인 → 이동 정보 탭·하단·HTML에 표시
+
+## 2026-11-26 — M4: 다크 모드, 디자인 다듬기, README
+
+### 다크 모드
+- Streamlit 1.67은 config.toml에 `[theme.light]`, `[theme.dark]`를 따로 둘 수 있다 → 기본값은 기기 설정, 메뉴에서 변경 가능
+- 앱 안의 카드·배지 색은 CSS 변수(--card, --text …)로만 쓰고, `st.context.theme.type`으로 라이트·다크 값을 골라 넣는다
+- 로고는 다크에서 logo-dark.svg, 지도 점선은 밝은 색(#E8EDF5)
+- Playwright로 `color_scheme="dark"` 브라우저를 열어 5개 탭을 모두 캡처해 콘티(11~16번)와 비교
+
+### 문제: 위쪽 여백을 줄이자 데모 배지가 툴바에 가려짐
+- Streamlit 툴바가 화면 위에 겹쳐 있어 2.2rem은 너무 작았다 → 3.6rem으로 조정 후 다시 캡처해 확인
+
+### README
+- 13장 기준(로고, 문제·차별점, 기능 캡처, 흐름, Mermaid 구조도, 오픈소스·API·라이선스, 설치, 폴더, 실험, 한계, 팀원)을 모두 채움
+- 라이선스는 설치된 패키지의 메타데이터(`importlib.metadata`)에서 읽어 적음

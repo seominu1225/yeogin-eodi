@@ -45,11 +45,20 @@
 | 내보내기 | HTML에 장소·이동 정보·지도·출처 포함 (테스트) |
 | 출처 표기 | 화면 하단·HTML. README는 M4 |
 
+### M4 — 다크 모드, 디자인, README (브랜치 `feature/m4-polish`, M3 위에서 작업)
+- [x] 다크 모드: config.toml [theme.dark], CSS 변수, 다크 로고, 지도 타일 필터, 밝은 점선 → 5개 탭 모두 스크린샷 확인
+- [x] 콘티 비교: 탭·칸 비율(3:2, 2:3)·칩·카드·번호 배지 색·버튼 배치 확인, 위쪽 여백 조정
+- [x] README: 13장 항목 전부 (실험 결과는 합성 데이터 예비 결과, 실제 사진 실험은 대기)
+- [x] 코드 정리: pyflakes 경고 0, 테스트 108개 통과
+
 ## 지금 하는 작업
-- M4: 디자인 다듬기, README 완성 (다크 모드는 대부분 완료)
+- (멈춤) 사용자 자료 대기: API 키, 데모 사진, 실험 사진 — 아래 "사용자가 해야 할 일"
 
 ## 남은 작업
-- M4: 다크 모드, 디자인 다듬기, README 완성
+- 실제 API 키로 확인: 카카오 로컬·TourAPI 응답 구조(locationBasedList2), 카카오모빌리티, ODsay (ODsay는 호출 전 횟수 확인받기)
+- build_demo.py 실행 → demo/cache 커밋 → README 캡처를 실제 데모 화면으로 교체
+- OCR 비교 실험(실제 사진 20장) + 사진 종류별 위치 인식 성공률 → README 9장, oss_choices.md
+- 4주차: 시연 시나리오 작성(CLAUDE.md 10-2장에 추가), 발표용 사진 준비
 - 확장: 이미지 유사도
 
 ## 막힌 문제
@@ -71,3 +80,5 @@
 - `feature/m1-locate` → main (푸시 완료 후 GitHub에서 "Compare & pull request")
 - `feature/m2-ui` → main (M1 브랜치 위에서 작업했으므로 M1 PR을 먼저 병합)
 - `feature/m3-travel` → main (M2 다음에 병합)
+- `feature/m4-polish` → main (M3 다음에 병합)
+- 브랜치가 M1 → M2 → M3 → M4 순서로 이어져 있으므로, `feature/m4-polish` 하나만 main에 PR로 병합해도 모두 들어간다
