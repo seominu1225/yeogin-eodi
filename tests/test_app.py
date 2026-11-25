@@ -143,4 +143,4 @@ def test_travel_far_segment_without_keys_uses_estimates():
 def test_export_button_present():
     at = run_app("이동 정보", far_trip())
     assert not at.exception
-    from view.export import build_html  # noqa: F401  (내보내기 모듈이 import되는지)
+    assert len(at.get("download_button")) == 1  # "결과 저장하기(HTML)" 버튼

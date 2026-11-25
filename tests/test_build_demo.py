@@ -1,7 +1,6 @@
 """데모 데이터 만들기(build_demo) 테스트: 가짜 API로 만들고, 저장 → 데모 모드 화면이 열리는지."""
 import importlib.util
 import io
-from dataclasses import replace
 from pathlib import Path
 
 from PIL import Image

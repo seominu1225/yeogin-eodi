@@ -479,9 +479,8 @@ def fix_panel(pid: str) -> None:
     """후보 목록에서 고르거나 직접 검색해 위치를 정한다."""
     t = trip()
     lp = t.located[pid]
-    others = [c for c in lp.candidates if not (lp.place and c.place_id and c.place_id == lp.place.place_id.replace("photo:", ""))]
-    if lp.place:
-        others = [c for c in lp.candidates if c.name != lp.place.name]
+    # 지금 확정된 장소를 뺀 나머지 후보
+    others = [c for c in lp.candidates if not (lp.place and c.name == lp.place.name)]
     if others:
         st.markdown("**다른 후보**")
         for i, c in enumerate(others):
