@@ -20,7 +20,11 @@ load_dotenv(ROOT_DIR / ".env")
 CACHE_DIR = ROOT_DIR / ".cache"
 DEMO_DIR = ROOT_DIR / "demo"
 # 데모 모드: 미리 분석한 결과와 API 응답 캐시 (scripts/build_demo.py가 만든다)
-DEMO_TRIP_PATH = Path(os.getenv("YEOGIN_DEMO_TRIP", str(DEMO_DIR / "cache" / "demo_trip.json")))
+def demo_trip_path() -> Path:
+    """데모 결과 파일 위치. 환경변수 YEOGIN_DEMO_TRIP으로 바꿀 수 있다 (테스트·화면 확인용)."""
+    return Path(os.getenv("YEOGIN_DEMO_TRIP") or DEMO_DIR / "cache" / "demo_trip.json")
+
+
 DEMO_API_CACHE = DEMO_DIR / "cache" / "api"
 ASSETS_DIR = ROOT_DIR / "assets"
 

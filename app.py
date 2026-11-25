@@ -13,8 +13,8 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from core.cache import DiskCache
-from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, DEMO_TRIP_PATH, REC_CATEGORY_INFO,
-                         NEAR_KM, REC_DEFAULT_RADIUS_KM, get_key)
+from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, REC_CATEGORY_INFO,
+                         NEAR_KM, REC_DEFAULT_RADIUS_KM, demo_trip_path, get_key)
 from core.models import PhotoInput, Place, TravelLeg, TripArea, UserHint
 from core.serialize import load_trip
 from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
@@ -261,7 +261,7 @@ def start_demo() -> None:
     """미리 분석해 둔 데모 결과(잠실 사진 3장)를 불러온다. 외부 API·OCR은 부르지 않는다."""
     reset_all()
     try:
-        st.session_state["trip"] = load_trip(DEMO_TRIP_PATH)
+        st.session_state["trip"] = load_trip(demo_trip_path())
     except Exception:
         flash("데모 데이터를 불러오지 못했어요. (demo/cache/demo_trip.json 확인)", "error")
         return
@@ -291,7 +291,7 @@ def sidebar(theme: str) -> None:
         with st.popover("＋ 사진 추가", width="stretch"):
             uploader("side", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
         st.divider()
-        has_demo = DEMO_TRIP_PATH.exists()
+        has_demo = demo_trip_path().exists()
         st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
                   disabled=not has_demo)
         st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요" if has_demo
@@ -798,7 +798,7 @@ def main() -> None:
     # 주소에 ?demo=1을 붙이면 바로 데모 모드로 시작 (발표·공유용 링크)
     if st.query_params.get("demo") == "1" and not st.session_state.get("demo_started"):
         st.session_state["demo_started"] = True
-        if DEMO_TRIP_PATH.exists():
+        if demo_trip_path().exists():
             tab = st.query_params.get("main_tab")
             start_demo()
             if tab:  # 주소로 탭을 지정했으면 그 탭 유지
