@@ -1,0 +1,35 @@
+# Claude 작업 산출물 (커밋하지 않음)
+Claude outputs/
+
+# 비밀 정보
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# 로컬 캐시·기록 (API 응답, 호출 횟수)
+.cache/
+data/cache/
+data/usage/
+
+# 발표 시연용 사진 (자유 이용 사진이 섞일 수 있어 올리지 않음)
+demo/presentation_photos/
+
+# 실험용 사진 (다른 사람 게시물 캡처 등)
+experiments/ocr_compare/photos/
+experiments/ocr_compare/results/
+
+# 확장 기능 모델·인덱스
+models/
+*.faiss
+
+# 편집기·OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
