@@ -13,8 +13,18 @@
 - [x] experiments/ocr_compare/compare.py (합성 샘플로 실행 확인, PaddleOCR·Tesseract는 미설치 시 건너뜀)
 - [x] 테스트 50개 통과 (외부 API 호출 없음)
 
+### M2 — 화면 + 주변 추천 (브랜치 `feature/m2-ui`, M1 브랜치 위에서 작업)
+- [x] core/trip.py: TripState (이어서 추가, 삭제, 순서 변경, 추천 추가, 중복 장소 확인)
+- [x] recommend/nearby.py: TourAPI + 카카오 카테고리 검색 합치기, 중복 제거, 거리순 5개
+- [x] view/style.py (CSS 변수 라이트·다크), view/map_view.py (번호 마커, 점선, 반경 원, 범례, 다크 타일 필터)
+- [x] .streamlit/config.toml: [theme.light]/[theme.dark], Pretendard
+- [x] app.py: 사이드바(로고·도시·이동수단·사진 추가·데모·처음부터 다시), 탭 5개, 사진 올리기·이어서 추가·삭제·정보 입력,
+      위치 결과(근거 배지·OCR 글자·후보·직접 검색), 주변 정보(카테고리 칩·반경·내 장소에 추가), 장소 목록(기본), 출처 표기
+- [x] core/serialize.py + 데모 모드 불러오기(오프라인 API), `?demo=1`
+- [x] 확인: AppTest(탭·버튼), 통합 테스트(사진→위치→추천→지도), Playwright 실제 업로드·OCR 실행·키 없음 안내
+
 ## 지금 하는 작업
-- M2: Streamlit 화면 뼈대
+- M3: 장소 목록 순서 변경, 이동 정보
 
 ## 남은 작업
 - M2: 화면 뼈대(사이드바·탭·테마·로고), 사진 올리기·이어서 추가, 위치 결과·수정, 주변 정보(TourAPI+카카오), 지도
@@ -24,6 +34,8 @@
 
 ## 막힌 문제
 - 실제 사진으로 위치 찾기·OCR 비교 실험을 못 함 (사진·API 키 없음) → 합성 샘플과 가짜 데이터로 대신 확인
+- TourAPI 응답 구조·오퍼레이션 이름(locationBasedList2)은 문서 사이트가 JS 전용이라 확인 못 함 → 키가 생기면 1회 호출로 확인
+- 카카오모빌리티 문서 주소가 404 → M3에서 다시 찾기
 
 ## 사용자가 해야 할 일
 1. **API 키 발급 후 `.env` 작성** (`.env.example` 복사): KAKAO_REST_API_KEY, TOUR_API_KEY, ODSAY_API_KEY
@@ -36,3 +48,4 @@
 
 ## PR 대기 중인 브랜치
 - `feature/m1-locate` → main (푸시 완료 후 GitHub에서 "Compare & pull request")
+- `feature/m2-ui` → main (M1 브랜치 위에서 작업했으므로 M1 PR을 먼저 병합)
