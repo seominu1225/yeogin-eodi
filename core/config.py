@@ -49,6 +49,37 @@ KAKAO_CAT_CAFE = "CE7"       # 카페
 KAKAO_CAT_STAY = "AD5"       # 숙박
 
 # ---------------------------------------------------------------
+# 한국관광공사 TourAPI (공공데이터포털 15101578, 국문 관광정보 서비스 KorService2)
+# 위치기반 관광정보조회: mapX(경도), mapY(위도), radius(최대 20000m), arrange E=거리순
+# ---------------------------------------------------------------
+TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2"
+TOUR_LOCATION_OP = "locationBasedList2"   # 실제 키로 호출해 확인 필요 (docs/oss_choices.md)
+TOUR_APP_NAME = "yeogin-eodi"
+# 관광 타입(contentTypeId) — 공공데이터포털 문서 표 그대로
+TOUR_TYPE_SPOT = "12"       # 관광지
+TOUR_TYPE_CULTURE = "14"    # 문화시설
+TOUR_TYPE_FESTIVAL = "15"   # 축제공연행사
+TOUR_TYPE_LEPORTS = "28"    # 레포츠
+TOUR_TYPE_STAY = "32"       # 숙박
+TOUR_TYPE_SHOPPING = "38"   # 쇼핑
+TOUR_TYPE_FOOD = "39"       # 음식점
+
+# 추천 카테고리(내부 코드) → 화면 이름, TourAPI 관광 타입, 카카오 카테고리 (CLAUDE.md 8-3장)
+REC_CATEGORY_INFO = {
+    "see": ("볼거리", [TOUR_TYPE_SPOT, TOUR_TYPE_CULTURE], ["AT4", "CT1"]),
+    "play": ("놀거리", [TOUR_TYPE_LEPORTS, TOUR_TYPE_FESTIVAL, TOUR_TYPE_SHOPPING], []),
+    "eat": ("먹을거리", [TOUR_TYPE_FOOD], ["FD6", "CE7"]),
+    "stay": ("잘 곳", [TOUR_TYPE_STAY], ["AD5"]),
+}
+TOUR_TYPE_NAMES = {
+    "12": "관광지", "14": "문화시설", "15": "축제·공연·행사", "28": "레포츠",
+    "32": "숙박", "38": "쇼핑", "39": "음식점",
+}
+REC_DEFAULT_RADIUS_KM = 1.0
+REC_MAX_PER_CATEGORY = 5
+WALK_KMH = 4.0               # 도보 평균 속도 (추정값 계산용)
+
+# ---------------------------------------------------------------
 # 위치 찾기 설정
 # ---------------------------------------------------------------
 OCR_MAX_SIDE = 1600          # OCR 전에 사진 긴 변을 이 크기로 줄인다
