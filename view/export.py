@@ -22,7 +22,8 @@ from view.style import LIGHT, marker_color
 
 MODE_NAMES = {"walk": "도보", "transit": "대중교통", "car": "자동차"}
 MODE_ICONS = {"walk": "🚶", "transit": "🚇", "car": "🚗"}
-SOURCES = ("카카오(장소 검색·자동차 길찾기) · 한국관광공사 TourAPI(주변 관광정보) · ODsay LAB(대중교통 길찾기) · "
+SOURCES = ("카카오(장소 검색·자동차 길찾기) · 한국관광공사 TourAPI(주변 관광정보) · "
+           "ODsay LAB(대중교통 길찾기, powered by www.ODsay.com) · "
            "지도 © OpenStreetMap contributors")
 
 

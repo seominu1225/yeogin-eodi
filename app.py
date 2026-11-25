@@ -585,7 +585,8 @@ def nearby_card(p: Place, dist_km: float) -> None:
             else:
                 st.markdown('<div class="ye-thumb-empty"></div>', unsafe_allow_html=True)
         with c2:
-            src = badge("TourAPI", "gray") if p.data_source == "tourapi" else ""
+            # TourAPI 데이터에는 제공 기관(한국관광공사)을 표시한다
+            src = badge("출처: 한국관광공사", "gray") if p.data_source == "tourapi" else ""
             st.markdown(f'<div class="ye-strong">{esc(p.name)}</div>'
                         f'<div class="ye-muted">{esc(p.category)} {src}</div>', unsafe_allow_html=True)
         with c3:
@@ -770,6 +771,8 @@ def tab_travel(theme: str) -> None:
                         '다른 이동수단은 사이드바에서 켜면 여기에 나타나요</div>', unsafe_allow_html=True)
         for w in res.warnings:
             st.markdown(note(w, "warn"), unsafe_allow_html=True)
+        if any(leg.mode == "transit" and not leg.estimated for leg in res.legs):
+            st.caption("대중교통 정보: powered by www.ODsay.com")  # ODsay 운영정책 상표 사용 가이드
         if not is_demo():
             st.caption(f"오늘 남은 대중교통 조회 {OdsayUsage().remaining()}회")
         st.download_button("결과 저장하기(HTML)", data=export_html(), file_name="yeogin-eodi.html",
@@ -785,7 +788,7 @@ def tab_travel(theme: str) -> None:
 def footer() -> None:
     st.markdown(
         '<div class="ye-footer">데이터 출처: 카카오(장소 검색·길찾기) · 한국관광공사 TourAPI(주변 관광정보) · '
-        "ODsay LAB(대중교통 길찾기) · 지도 © OpenStreetMap contributors</div>",
+        "ODsay LAB(대중교통 길찾기, powered by www.ODsay.com) · 지도 © OpenStreetMap contributors</div>",
         unsafe_allow_html=True,
     )
 
