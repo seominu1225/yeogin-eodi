@@ -169,5 +169,13 @@ class KakaoPlaceSearcher(PlaceSearcher):
             return None
         doc = docs[0]
         addr = doc.get("address") or {}
+        # "부산 감천문화마을"을 검색하면 "부산"만 지역으로 잡힐 수 있으므로,
+        # 입력의 모든 단어가 지역 이름에 들어 있을 때만 지역명으로 인정한다.
+        # (예: "해운대" → "부산 해운대구"의 "해운대구"로 시작하므로 인정)
+        region_words = (doc.get("address_name") or "").split()
+        if not region_words or not all(
+            any(rw.startswith(qw) for rw in region_words) for qw in query.split()
+        ):
+            return None
         depth = 3 if addr.get("region_3depth_name") else 2 if addr.get("region_2depth_name") else 1
         return Coord(float(doc["y"]), float(doc["x"])), depth

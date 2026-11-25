@@ -110,11 +110,20 @@ def test_reverse_geocode_without_road_address(searcher, monkeypatch):
 
 def test_search_region(searcher, monkeypatch):
     region = {"documents": [{"address_type": "REGION", "x": "129.16", "y": "35.16",
+                             "address_name": "부산 해운대구",
                              "address": {"region_1depth_name": "부산", "region_2depth_name": "해운대구",
                                          "region_3depth_name": ""}}]}
     monkeypatch.setattr(place_search.requests, "get", lambda *a, **k: FakeResponse(200, region))
     center, depth = searcher.search_region("해운대구")
     assert depth == 2 and center.lat == pytest.approx(35.16)
+
+
+def test_search_region_rejects_partial_region_match(searcher, monkeypatch):
+    # "부산 감천문화마을"은 장소 이름이 섞여 있으므로 지역명이 아니다
+    region = {"documents": [{"address_type": "REGION", "x": "129.07", "y": "35.17",
+                             "address_name": "부산", "address": {"region_1depth_name": "부산"}}]}
+    monkeypatch.setattr(place_search.requests, "get", lambda *a, **k: FakeResponse(200, region))
+    assert searcher.search_region("부산 감천문화마을") is None
 
 
 def test_search_region_not_region(searcher, monkeypatch):
