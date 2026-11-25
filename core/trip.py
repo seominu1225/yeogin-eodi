@@ -18,10 +18,12 @@ MAX_PHOTOS_PER_UPLOAD = 10
 @dataclass
 class TripState:
     photos: list[PhotoInput] = field(default_factory=list)            # 올린 순서
-    photo_bytes: dict[str, bytes] = field(default_factory=dict)       # 사진 원본 (세션 메모리에만)
+    photo_bytes: dict[str, bytes] = field(default_factory=dict)       # 사진 원본 (세션 메모리에만, OCR용)
+    previews: dict[str, bytes] = field(default_factory=dict)          # 화면 표시용 중간 크기 JPEG
     located: dict[str, LocatedPhoto] = field(default_factory=dict)    # 분석한 사진만
     places: list[Place] = field(default_factory=list)                 # 사용자가 정한 순서
     recs: dict[str, dict[str, Recommendation]] = field(default_factory=dict)  # 장소 ID → 카테고리 → 추천
+    rec_radius: dict[str, float] = field(default_factory=dict)        # 장소 ID → 추천을 조회한 반경(km)
     rec_warnings: dict[str, list[str]] = field(default_factory=dict)
     legs: dict[tuple[str, str, str], TravelLeg] = field(default_factory=dict)  # (출발, 도착, 수단) → 이동 정보
 
@@ -29,12 +31,14 @@ class TripState:
     def has_photo(self, photo_id: str) -> bool:
         return any(p.photo_id == photo_id for p in self.photos)
 
-    def add_photo(self, photo: PhotoInput, data: bytes) -> bool:
+    def add_photo(self, photo: PhotoInput, data: bytes, preview: Optional[bytes] = None) -> bool:
         """새 사진을 목록 끝에 추가. 이미 올린 사진이면 False."""
         if self.has_photo(photo.photo_id):
             return False
         self.photos.append(photo)
         self.photo_bytes[photo.photo_id] = data
+        if preview:
+            self.previews[photo.photo_id] = preview
         return True
 
     def get_photo(self, photo_id: str) -> Optional[PhotoInput]:
@@ -55,6 +59,7 @@ class TripState:
         """사진 삭제: 연결된 장소와 그 장소의 추천도 빠진다. 앞뒤 장소는 새 구간으로 이어진다."""
         self.photos = [p for p in self.photos if p.photo_id != photo_id]
         self.photo_bytes.pop(photo_id, None)
+        self.previews.pop(photo_id, None)
         self.located.pop(photo_id, None)
         for place in [p for p in self.places if p.photo_id == photo_id]:
             self.remove_place(place.place_id)
@@ -114,6 +119,7 @@ class TripState:
 
     def _forget_place_data(self, place_id: str) -> None:
         self.recs.pop(place_id, None)
+        self.rec_radius.pop(place_id, None)
         self.rec_warnings.pop(place_id, None)
         for key in [k for k in self.legs if place_id in k[:2]]:
             del self.legs[key]
