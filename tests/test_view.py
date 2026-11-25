@@ -2,6 +2,8 @@
 from core.models import Coord, Place
 from view import map_view, style
 
+BACKSLASH = chr(92)
+
 PLACES = [
     Place("a", "롯데월드", Coord(37.5111, 127.0982), memo="자이로스윙"),
     Place("b", "롯데월드몰", Coord(37.5134, 127.1040)),
@@ -20,8 +22,8 @@ def test_marker_colors_repeat():
 def test_places_map_has_numbers_and_dashed_line():
     html = map_view.places_map(PLACES).get_root().render()
     for n in ("1", "2", "3", "4"):
-        # 번호 원 (folium이 HTML의 <, >를 <, > 글자로 바꿔 넣는다)
-        assert rf">{n}</div>" in html
+        # 번호 원: folium은 HTML의 '<'를 역슬래시+u003c 글자로 바꿔 넣으므로 그 형태로 찾는다
+        assert f"{n}{BACKSLASH}u003c/div" in html
     assert "8 8" in html             # 점선
     assert "자이로스윙" in html       # 메모 팝업
 
