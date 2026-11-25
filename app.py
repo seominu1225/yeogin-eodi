@@ -684,7 +684,8 @@ def tab_places(theme: str) -> None:
         st.button("이동 방법 보기", type="primary", width="stretch", key="go_travel", on_click=go_tab,
                   args=("이동 정보",), disabled=n < 2)
     with right:
-        st_folium(map_view.places_map(t.places, theme), height=560, use_container_width=True,
+        # 장소가 가까이 모이면 이름표가 겹치므로 번호만 (이름은 마우스를 올리면)
+        st_folium(map_view.places_map(t.places, theme, labels=False), height=560, use_container_width=True,
                   returned_objects=[], key=f"placemap_{theme}")
 
 
