@@ -14,8 +14,8 @@ from streamlit_folium import st_folium
 
 from core.cache import DiskCache
 from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, DEMO_TRIP_PATH, REC_CATEGORY_INFO,
-                         REC_DEFAULT_RADIUS_KM, get_key)
-from core.models import PhotoInput, Place, TripArea, UserHint
+                         NEAR_KM, REC_DEFAULT_RADIUS_KM, get_key)
+from core.models import PhotoInput, Place, TravelLeg, TripArea, UserHint
 from core.serialize import load_trip
 from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
 from locate.exif_reader import PhotoOpenError, file_hash, make_thumbnail, open_image, read_gps, read_taken_at
@@ -23,7 +23,9 @@ from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
 from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
+from travel.travel import KakaoCarProvider, OdsayTransitProvider, OdsayUsage, TravelPlanner
 from view import map_view
+from view.export import build_html, format_minutes, leg_detail
 from view.style import BASIS_TEXT, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
@@ -594,31 +596,186 @@ def nearby_card(p: Place, dist_km: float) -> None:
 
 
 # ---------------------------------------------------------------
-# ④ 장소 목록 / ⑤ 이동 정보 (M3에서 완성)
+# ④ 장소 목록
 # ---------------------------------------------------------------
+def short_address(address: str) -> str:
+    """'서울 송파구 올림픽로 300' → '서울 송파구' (구 단위)"""
+    return " ".join(address.split()[:2])
+
+
+def move_place(place_id: str, delta: int) -> None:
+    trip().move_place(place_id, delta)
+
+
+def set_order(place_id: str, key: str) -> None:
+    trip().set_position(place_id, int(st.session_state[key]))
+
+
+def remove_place(place_id: str) -> None:
+    p = trip().get_place(place_id)
+    trip().remove_place(place_id)
+    if p:
+        flash(f"'{p.name}'을(를) 장소 목록에서 뺐어요.", "info")
+
+
+def place_thumb(p: Place):
+    """장소 카드 썸네일: 사진 장소면 사진, 추천 장소면 TourAPI 대표 이미지 주소"""
+    if p.photo_id:
+        photo = trip().get_photo(p.photo_id)
+        return photo.thumbnail if photo else None
+    return p.thumbnail_url or None
+
+
 def tab_places(theme: str) -> None:
     t = trip()
     if not t.places:
         st.info("위치를 찾은 장소가 여기에 순서대로 모여요.")
         return
     left, right = st.columns([2, 3], gap="large")
+    n = len(t.places)
     with left:
+        st.caption("사진을 올린 순서가 기본 여행 순서예요. 위·아래 버튼이나 순서 번호로 바꿀 수 있어요.")
         for i, p in enumerate(t.places, start=1):
-            with st.container(border=True, key=f"card-place-{p.place_id}".replace(":", "_")):
-                st.markdown(f'<div class="ye-row">{num_badge(i)}<div><div class="ye-strong">{esc(p.name)}</div>'
-                            f'<div class="ye-muted">{esc(p.address)}</div></div></div>', unsafe_allow_html=True)
-                if p.memo:
-                    st.caption(f"📝 {p.memo}")
+            safe = p.place_id.replace(":", "_")
+            with st.container(border=True, key=f"card-place-{safe}"):
+                c0, c1, c2, c3 = st.columns([0.5, 1.2, 3.6, 1.1], vertical_alignment="center")
+                c0.markdown(num_badge(i), unsafe_allow_html=True)
+                thumb = place_thumb(p)
+                if thumb:
+                    c1.image(thumb, width="stretch")
+                else:
+                    c1.markdown('<div class="ye-thumb-empty"></div>', unsafe_allow_html=True)
+                src = "" if p.source == "photo" else " " + badge("추천에서 추가", "gray")
+                memo = f'<div class="ye-muted">📝 {esc(p.memo)}</div>' if p.memo else ""
+                c2.markdown(f'<div class="ye-strong">{esc(p.name)}{src}</div>'
+                            f'<div class="ye-muted">{esc(short_address(p.address))}</div>{memo}',
+                            unsafe_allow_html=True)
+                with c3:
+                    st.button("▲", key=f"up_{safe}", on_click=move_place, args=(p.place_id, -1), disabled=i == 1,
+                              help="위로", width="stretch")
+                    st.button("▼", key=f"down_{safe}", on_click=move_place, args=(p.place_id, 1), disabled=i == n,
+                              help="아래로", width="stretch")
+                with st.expander("순서 번호·빼기", expanded=False):
+                    k = f"order_{safe}_{i}"
+                    st.number_input("순서 번호", 1, n, i, key=k, on_change=set_order, args=(p.place_id, k))
+                    if p.source == "recommend":
+                        st.button("목록에서 빼기", key=f"rm_{safe}", on_click=remove_place, args=(p.place_id,))
+                    else:
+                        st.caption("사진 장소는 '사진 올리기' 탭에서 사진을 지우면 빠져요.")
+        # 요약: 총 직선거리, 예상 이동 시간 (조회한 구간의 추천 수단 기준)
+        total_km = sum(a.coord.distance_km(b.coord) for a, b in t.segments())
+        modes = trip_area().modes
+        minutes, known = 0.0, 0
+        for a, b in t.segments():
+            near = a.coord.distance_km(b.coord) < NEAR_KM
+            legs = [t.get_leg(a.place_id, b.place_id, m) for m in (["walk"] if near else modes)]
+            legs = [leg for leg in legs if leg]
+            if legs:
+                minutes += min(leg.duration_min for leg in legs)
+                known += 1
+        s1, s2 = st.columns(2)
+        with s1.container(border=True, key="card-sum-km"):
+            st.caption("총 직선거리")
+            st.markdown(f'<div class="ye-place-name">{total_km:.1f} km</div>', unsafe_allow_html=True)
+        with s2.container(border=True, key="card-sum-time"):
+            st.caption("예상 이동 시간" + ("" if known == len(t.segments()) else f" (조회한 {known}구간)"))
+            st.markdown(f'<div class="ye-place-name">{format_minutes(minutes) if known else "-"}</div>',
+                        unsafe_allow_html=True)
+        st.button("이동 방법 보기", type="primary", width="stretch", key="go_travel", on_click=go_tab,
+                  args=("이동 정보",), disabled=n < 2)
     with right:
-        st_folium(map_view.places_map(t.places, theme), height=520, use_container_width=True,
+        st_folium(map_view.places_map(t.places, theme), height=560, use_container_width=True,
                   returned_objects=[], key=f"placemap_{theme}")
 
 
+# ---------------------------------------------------------------
+# ⑤ 이동 정보
+# ---------------------------------------------------------------
+MODE_ICONS = {"walk": "🚶", "transit": "🚇", "car": "🚗"}
+
+
+def get_planner() -> TravelPlanner:
+    """이동 정보 조회기. 데모 모드에서는 저장된 응답만 쓰고, 없으면 추정값."""
+    if is_demo():
+        cache = DiskCache(DEMO_API_CACHE, read_only=True)
+        return TravelPlanner({"car": KakaoCarProvider(api_key="", cache=cache, offline=True),
+                              "transit": OdsayTransitProvider(api_key="", cache=cache, offline=True)})
+    return TravelPlanner({"car": KakaoCarProvider(), "transit": OdsayTransitProvider()})
+
+
+def leg_card(leg: TravelLeg, recommended: bool) -> str:
+    badges = (badge("추천") if recommended else "") + (badge("추정", "gray") if leg.estimated else "")
+    lines = []
+    if leg.mode == "transit" and leg.summary and not leg.estimated:
+        lines.append(esc(leg.summary))
+    lines.append(esc(leg_detail(leg)))
+    if leg.estimated and leg.mode != "walk":
+        lines.append("직선거리로 계산한 추정값이에요")
+    border = "2px solid var(--selected-border)" if recommended else "1px solid var(--border)"
+    return (f'<div style="background:var(--card);border:{border};border-radius:14px;padding:12px 16px;margin:8px 0">'
+            f'<div class="ye-row"><span style="font-size:1.2rem">{MODE_ICONS[leg.mode]}</span>'
+            f'<span class="ye-strong">{MODE_LABELS[leg.mode]}</span>{badges}'
+            f'<span class="ye-strong" style="margin-left:auto;font-size:1.25rem">'
+            f'{format_minutes(leg.duration_min)}</span></div>'
+            f'<div class="ye-muted" style="margin:4px 0 0 34px">{"<br>".join(lines)}</div></div>')
+
+
+def export_html() -> str:
+    """HTML 내보내기. 이미 조회한 결과를 쓰고, 조회하지 않은 구간은 추정값으로 채운다 (API 호출 없음)."""
+    t = trip()
+    estimator = TravelPlanner({})
+    segs = [(a, b, estimator.segment(a, b, trip_area().modes or ["walk"], dict(t.legs))) for a, b in t.segments()]
+    thumbs = {p.photo_id: p.thumbnail for p in t.photos if p.thumbnail}
+    return build_html(t.places, segs, thumbs)
+
+
 def tab_travel(theme: str) -> None:
-    if len(trip().places) < 2:
+    t = trip()
+    if len(t.places) < 2:
         st.info("사진을 2장 이상 올리면 장소 사이 이동 방법을 볼 수 있어요.")
         return
-    st.info("이동 정보는 준비 중이에요.")
+    seg_ids = [f"{a.place_id}|{b.place_id}" for a, b in t.segments()]
+    if st.session_state.get("sel_seg") not in seg_ids:
+        st.session_state["sel_seg"] = seg_ids[0]
+    left, right = st.columns([2, 3], gap="large")
+    with right:
+        st.pills("구간", seg_ids, key="sel_seg", required=True, label_visibility="collapsed",
+                 format_func=lambda s: "구간 {} → {}".format(*(t.place_index(x) + 1 for x in s.split("|"))))
+    a_id, b_id = st.session_state["sel_seg"].split("|")
+    a, b = t.get_place(a_id), t.get_place(b_id)
+    ai, bi = t.place_index(a_id) + 1, t.place_index(b_id) + 1
+    modes = trip_area().modes
+    # 사용자가 이 구간을 열었을 때만 조회한다 (ODsay 하루 30회 절약). 이미 조회한 수단은 캐시를 쓴다
+    with st.spinner("이동 정보를 찾는 중이에요"):
+        res = get_planner().segment(a, b, modes, t.legs)
+    with left:
+        st.markdown(
+            f'<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 18px">'
+            f'<div class="ye-row">{num_badge(ai)}<div style="flex:1;border-top:2px dashed var(--sub)"></div>'
+            f'<div style="text-align:center"><div class="ye-muted">직선거리</div>'
+            f'<div class="ye-strong" style="font-size:1.3rem">{res.straight_km:.2f} km</div></div>'
+            f'<div style="flex:1;border-top:2px dashed var(--sub)"></div>{num_badge(bi)}</div>'
+            f'<div class="ye-muted" style="text-align:center;margin-top:4px">{esc(a.name)} → {esc(b.name)}</div></div>',
+            unsafe_allow_html=True,
+        )
+        if not res.legs:
+            st.info("사이드바에서 이동수단을 하나 이상 켜 주세요.")
+        for leg in res.legs:
+            st.markdown(leg_card(leg, leg.mode == res.recommended), unsafe_allow_html=True)
+        if res.near:
+            st.markdown(note("가까워서 걸어가는 걸 추천해요", "ok"), unsafe_allow_html=True)
+        elif len(modes) < 3:
+            st.markdown('<div class="ye-note" style="border:1px dashed var(--border);color:var(--sub)">'
+                        '다른 이동수단은 사이드바에서 켜면 여기에 나타나요</div>', unsafe_allow_html=True)
+        for w in res.warnings:
+            st.markdown(note(w, "warn"), unsafe_allow_html=True)
+        if not is_demo():
+            st.caption(f"오늘 남은 대중교통 조회 {OdsayUsage().remaining()}회")
+        st.download_button("결과 저장하기(HTML)", data=export_html(), file_name="yeogin-eodi.html",
+                           mime="text/html", type="primary", width="stretch", key="export_btn", on_click="ignore")
+    with right:
+        st_folium(map_view.leg_map(a, ai, b, bi, theme), height=520, use_container_width=True,
+                  returned_objects=[], key=f"legmap_{theme}")
 
 
 # ---------------------------------------------------------------

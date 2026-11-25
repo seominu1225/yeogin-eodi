@@ -104,3 +104,43 @@ def test_travel_tab_needs_two_places():
     t.remove_photo("b")
     at = run_app("이동 정보", t)
     assert any("2장 이상" in i.value for i in at.info)
+
+
+def far_trip() -> TripState:
+    """1km 넘게 떨어진 장소가 있는 여행 (롯데월드 → 경복궁)."""
+    t = sample_trip()
+    t.add_recommended(Place("kakao:gb", "경복궁", Coord(37.5796, 126.9770), "서울 종로구", source="recommend"))
+    return t
+
+
+def test_places_reorder_buttons():
+    at = run_app("장소 목록", sample_trip())
+    assert not at.exception
+    at.button(key="down_photo_a").click().run()
+    assert [p.name for p in at.session_state["trip"].places] == ["롯데월드몰", "롯데월드 어드벤처"]
+
+
+def test_travel_near_segment_walk_only():
+    at = run_app("이동 정보", sample_trip())
+    text = " ".join(m.value for m in at.markdown)
+    assert "가까워서 걸어가는 걸 추천해요" in text
+    modes = {k[2] for k in at.session_state["trip"].legs}
+    assert modes == {"walk"}  # 1km 미만: 도보만 조회 (대중교통·자동차 API는 부르지 않음)
+
+
+def test_travel_far_segment_without_keys_uses_estimates():
+    t = far_trip()
+    at = run_app("이동 정보", t)
+    at.session_state["sel_seg"] = "photo:b|kakao:gb"
+    at.run()
+    assert not at.exception and not at.error
+    text = " ".join(m.value for m in at.markdown)
+    assert "대중교통" in text and "추정" in text and "ODsay" in text   # 키 없음 안내 + 추정값
+    leg = at.session_state["trip"].get_leg("photo:b", "kakao:gb", "transit")
+    assert leg.estimated
+
+
+def test_export_button_present():
+    at = run_app("이동 정보", far_trip())
+    assert not at.exception
+    from view.export import build_html  # noqa: F401  (내보내기 모듈이 import되는지)
