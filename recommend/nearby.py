@@ -34,7 +34,9 @@ class TourApiClient:
 
     API_NAME = "한국관광공사 TourAPI"
 
-    def __init__(self, service_key: Optional[str] = None, cache: Optional[DiskCache] = None, timeout: float = 10.0):
+    def __init__(self, service_key: Optional[str] = None, cache: Optional[DiskCache] = None, timeout: float = 10.0,
+                 offline: bool = False):
+        self.offline = offline  # 데모 모드: 캐시에 있는 응답만 쓴다
         key = service_key if service_key is not None else get_key("TOUR_API_KEY")
         # requests가 params를 자동으로 URL 인코딩하므로 "Decoding 키"를 넘겨야 한다.
         # 사용자가 "Encoding 키"(%2B 같은 글자가 든 키)를 넣었으면 한 번 풀어서 쓴다.
@@ -59,6 +61,8 @@ class TourApiClient:
         cached = self.cache.get("tourapi", cache_params)
         if cached is not None:
             return cached
+        if self.offline:
+            raise ApiError("offline", self.API_NAME)
         if not self.service_key:
             raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
         try:

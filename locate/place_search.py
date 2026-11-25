@@ -51,10 +51,12 @@ class KakaoPlaceSearcher(PlaceSearcher):
 
     API_NAME = "카카오 로컬"
 
-    def __init__(self, api_key: Optional[str] = None, cache: Optional[DiskCache] = None, timeout: float = 8.0):
+    def __init__(self, api_key: Optional[str] = None, cache: Optional[DiskCache] = None, timeout: float = 8.0,
+                 offline: bool = False):
         self.api_key = api_key if api_key is not None else get_key("KAKAO_REST_API_KEY")
         self.cache = cache or DiskCache()
         self.timeout = timeout
+        self.offline = offline  # 데모 모드: 캐시에 있는 응답만 쓰고 API는 부르지 않는다
 
     # ---------- 공통 요청 ----------
     def _get(self, path: str, params: dict) -> dict:
@@ -64,6 +66,8 @@ class KakaoPlaceSearcher(PlaceSearcher):
         cached = self.cache.get(namespace, cache_params)
         if cached is not None:
             return cached
+        if self.offline:
+            raise ApiError("offline", self.API_NAME)
         if not self.api_key:
             raise ApiError("no_key", self.API_NAME, "KAKAO_REST_API_KEY")
         try:

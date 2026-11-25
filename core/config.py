@@ -19,6 +19,9 @@ load_dotenv(ROOT_DIR / ".env")
 # 로컬 캐시 폴더 (.gitignore에 들어 있음)
 CACHE_DIR = ROOT_DIR / ".cache"
 DEMO_DIR = ROOT_DIR / "demo"
+# 데모 모드: 미리 분석한 결과와 API 응답 캐시 (scripts/build_demo.py가 만든다)
+DEMO_TRIP_PATH = Path(os.getenv("YEOGIN_DEMO_TRIP", str(DEMO_DIR / "cache" / "demo_trip.json")))
+DEMO_API_CACHE = DEMO_DIR / "cache" / "api"
 ASSETS_DIR = ROOT_DIR / "assets"
 
 # .env 키 이름 → 화면에 보여줄 이름

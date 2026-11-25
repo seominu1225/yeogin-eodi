@@ -130,3 +130,20 @@ def test_search_region_not_region(searcher, monkeypatch):
     road = {"documents": [{"address_type": "ROAD_ADDR", "x": "1", "y": "1", "address": {}}]}
     monkeypatch.setattr(place_search.requests, "get", lambda *a, **k: FakeResponse(200, road))
     assert searcher.search_region("올림픽로 240") is None
+
+
+def test_offline_mode_uses_cache_only(tmp_path, monkeypatch):
+    cache = DiskCache(tmp_path)
+    online = KakaoPlaceSearcher(api_key="k", cache=cache)
+    monkeypatch.setattr(place_search.requests, "get", lambda *a, **k: FakeResponse(200, KEYWORD_RESPONSE))
+    online.search_keyword("롯데월드")                       # 캐시에 저장됨
+
+    def no_network(*a, **k):
+        raise AssertionError("데모 모드에서 API를 부르면 안 된다")
+
+    monkeypatch.setattr(place_search.requests, "get", no_network)
+    offline = KakaoPlaceSearcher(api_key="", cache=DiskCache(tmp_path, read_only=True), offline=True)
+    assert offline.search_keyword("롯데월드")[0].name == "롯데월드 어드벤처"
+    with pytest.raises(ApiError) as e:
+        offline.search_keyword("캐시에 없는 검색어")
+    assert e.value.kind == "offline"
