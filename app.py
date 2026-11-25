@@ -312,8 +312,11 @@ def header(tab: str) -> None:
         sel = next((p.photo_id for p in t.photos if p.photo_id in t.located), None)
     if tab == "위치 결과" and sel:
         lp = t.located[sel]
-        main = f"여기는 {josa_ieyo(lp.place.name)}" if lp.place else "이 사진은 위치를 찾지 못했어요"
-        sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
+        if lp.place:
+            main = f"여기는 {josa_ieyo(lp.place.name)}"
+            sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
+        else:
+            main, sub = "이 사진은 위치를 찾지 못했어요", "아래에서 직접 검색해 위치를 정할 수 있어요"
     elif tab == "주변 정보" and t.places:
         p = t.get_place(st.session_state.get("nearby_place") or "") or t.places[0]
         main, sub = f"{p.name} 근처에는 이런 곳이 있어요", "반경 안의 장소를 가까운 순으로 보여줘요"
