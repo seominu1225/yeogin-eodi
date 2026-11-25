@@ -52,9 +52,9 @@ def css(theme: str = "light") -> str:
 {vars_}
 }}
 /* 선택된 칩(st.pills)은 진한 남색 (다크: 밝은 색) */
-[data-testid="stBaseButton-pillsActive"] {{ background: var(--chip-on-bg) !important;
+[data-testid="stButtonGroup"] button[data-selected="true"] {{ background: var(--chip-on-bg) !important;
   color: var(--chip-on-text) !important; border-color: var(--chip-on-bg) !important; }}
-[data-testid="stBaseButton-pillsActive"] p {{ color: var(--chip-on-text) !important; }}
+[data-testid="stButtonGroup"] button[data-selected="true"] p {{ color: var(--chip-on-text) !important; }}
 /* 큰 제목 + 회색 부제 */
 .ye-title {{ font-size: 2rem; font-weight: 800; color: var(--text); margin: 0 0 .15rem 0; line-height: 1.3; }}
 .ye-sub {{ color: var(--sub); font-size: .95rem; margin-bottom: .4rem; }}
@@ -97,6 +97,15 @@ def css(theme: str = "light") -> str:
 .stButton button[kind="secondary"] {{ border-radius: 10px; }}
 </style>
 """
+
+
+def josa_ieyo(word: str) -> str:
+    """'이에요/예요' 고르기: 마지막 글자에 받침이 있으면 '이에요', 없으면 '예요'.
+    예: 경복궁 → 경복궁이에요, 롯데월드타워 → 롯데월드타워예요"""
+    last = word.strip()[-1:] if word.strip() else ""
+    if "가" <= last <= "힣":
+        return word + ("이에요" if (ord(last) - 0xAC00) % 28 else "예요")
+    return word + "이에요"
 
 
 def esc(text) -> str:

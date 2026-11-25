@@ -72,12 +72,13 @@ def dashed_line(m: folium.Map, coords: list[Coord], theme: str = "light") -> Non
 
 def places_map(places: list[Place], theme: str = "light", connect: bool = True,
                focus: Optional[Place] = None) -> folium.Map:
-    """장소 목록 지도: 번호 마커 + 순서대로 이은 점선."""
+    """장소 목록 지도: 번호 마커 + 순서대로 이은 점선.
+    focus를 주면 그 장소를 가운데에 두고, 이름 라벨도 그 장소만 항상 보인다 (나머지는 마우스를 올리면)."""
     coords = [p.coord for p in places]
     center = focus.coord if focus else (coords[0] if coords else SEOUL)
     m = base_map(center, 15 if places else 11, theme)
     for i, p in enumerate(places, start=1):
-        add_numbered_place(m, p, i)
+        add_numbered_place(m, p, i, label=focus is None or p.place_id == focus.place_id)
     if connect:
         dashed_line(m, coords, theme)
     if focus is None:

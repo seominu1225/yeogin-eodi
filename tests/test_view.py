@@ -47,3 +47,9 @@ def test_css_uses_variables_per_theme():
 def test_logo_uri():
     assert style.logo_data_uri("light").startswith("data:image/svg+xml;base64,")
     assert style.logo_data_uri("light") != style.logo_data_uri("dark")
+
+
+def test_josa_ieyo():
+    assert style.josa_ieyo("경복궁") == "경복궁이에요"
+    assert style.josa_ieyo("롯데월드타워") == "롯데월드타워예요"
+    assert style.josa_ieyo("N서울타워") == "N서울타워예요"
