@@ -20,7 +20,8 @@ def test_marker_colors_repeat():
 def test_places_map_has_numbers_and_dashed_line():
     html = map_view.places_map(PLACES).get_root().render()
     for n in ("1", "2", "3", "4"):
-        assert f"\u003e{n}\u003c/div\u003e" in html  # 번호 원 (folium이 <, >를 \u003c, \u003e로 바꿔 넣음)
+        # 번호 원 (folium이 HTML의 <, >를 <, > 글자로 바꿔 넣는다)
+        assert rf">{n}</div>" in html
     assert "8 8" in html             # 점선
     assert "자이로스윙" in html       # 메모 팝업
 
