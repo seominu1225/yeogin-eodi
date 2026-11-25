@@ -174,12 +174,15 @@ TRAFFIC_WALK, TRAFFIC_SUBWAY, TRAFFIC_BUS = 3, 1, 2
 def summarize_odsay_path(path: dict) -> str:
     """ODsay 경로 하나를 '도보 5분 → 2호선 강남→잠실 → 도보 3분' 같은 글자로."""
     parts = []
-    for sub in path.get("subPath", []):
+    subs = path.get("subPath", [])
+    for i, sub in enumerate(subs):
         t = sub.get("trafficType")
         minutes = sub.get("sectionTime", 0)
         if t == TRAFFIC_WALK:
+            # 두 교통수단 사이의 걷기는 갈아타기 (실제 응답에서 거리 0m, 3분처럼 온다)
+            between = 0 < i < len(subs) - 1
             if minutes:
-                parts.append(f"도보 {minutes}분")
+                parts.append(f"{'환승 ' if between else ''}도보 {minutes}분")
         else:
             lane = (sub.get("lane") or [{}])[0]
             name = lane.get("name") if t == TRAFFIC_SUBWAY else f"{lane.get('busNo', '')}번 버스"
