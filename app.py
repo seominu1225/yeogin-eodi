@@ -12,8 +12,11 @@ from __future__ import annotations
 import streamlit as st
 from streamlit_folium import st_folium
 
-from core.config import API_KEY_NAMES, CITIES, CITY_NONE, REC_CATEGORY_INFO, REC_DEFAULT_RADIUS_KM, get_key
+from core.cache import DiskCache
+from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, DEMO_TRIP_PATH, REC_CATEGORY_INFO,
+                         REC_DEFAULT_RADIUS_KM, get_key)
 from core.models import PhotoInput, Place, TripArea, UserHint
+from core.serialize import load_trip
 from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
 from locate.exif_reader import PhotoOpenError, file_hash, make_thumbnail, open_image, read_gps, read_taken_at
 from locate.locator import MSG_NOT_FOUND, Locator
@@ -21,7 +24,7 @@ from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
 from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
 from view import map_view
-from view.style import BASIS_TEXT, badge, css, esc, logo_html, note, num_badge, title
+from view.style import BASIS_TEXT, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
 
@@ -78,11 +81,20 @@ def get_ocr_engine() -> EasyOcrEngine:
     return EasyOcrEngine()
 
 
+def is_demo() -> bool:
+    return st.session_state.get("demo", False)
+
+
 def get_searcher() -> KakaoPlaceSearcher:
+    """장소 검색. 데모 모드에서는 저장된 응답만 쓰고 API를 부르지 않는다."""
+    if is_demo():
+        return KakaoPlaceSearcher(api_key="", cache=DiskCache(DEMO_API_CACHE, read_only=True), offline=True)
     return KakaoPlaceSearcher()
 
 
 def get_tour() -> TourApiClient:
+    if is_demo():
+        return TourApiClient(service_key="", cache=DiskCache(DEMO_API_CACHE, read_only=True), offline=True)
     return TourApiClient()
 
 
@@ -149,17 +161,18 @@ def run_locate() -> None:
     pending = trip().pending_photos()
     if not pending:
         return
-    missing = missing_keys(["KAKAO_REST_API_KEY"])
+    missing = [] if is_demo() else missing_keys(["KAKAO_REST_API_KEY"])
     if missing:
         flash(f"{', '.join(missing)}가 .env에 없어요. 장소 검색 없이는 위치를 찾기 어려워요. "
               "사이드바의 '데모 모드로 체험하기'를 눌러 보세요.", "warning")
     bar = st.progress(0.0, text="준비 중")
     area = trip_area()
-    try:
-        engine = get_ocr_engine()
-    except Exception:
-        engine = None
-        flash("글자 인식 모델을 불러오지 못해 OCR 없이 찾았어요. (인터넷 연결 확인 후 다시 시도)", "warning")
+    engine = None
+    if not is_demo():  # 데모 모드에서는 OCR도 돌리지 않는다
+        try:
+            engine = get_ocr_engine()
+        except Exception:
+            flash("글자 인식 모델을 불러오지 못해 OCR 없이 찾았어요. (인터넷 연결 확인 후 다시 시도)", "warning")
     for i, photo in enumerate(pending):
         num = trip().photo_number(photo.photo_id)
 
@@ -182,7 +195,7 @@ def run_locate() -> None:
 
 
 def load_recommendations(place: Place, radius_km: float) -> None:
-    missing = missing_keys(["KAKAO_REST_API_KEY", "TOUR_API_KEY"])
+    missing = [] if is_demo() else missing_keys(["KAKAO_REST_API_KEY", "TOUR_API_KEY"])
     with st.spinner(f"{place.name} 주변을 찾는 중이에요"):
         recs, warns = recommend_nearby(place, get_searcher(), get_tour(), radius_km, exclude=trip().places)
     if missing and not warns:
@@ -242,6 +255,25 @@ def reset_all() -> None:
             del st.session_state[k]
 
 
+def start_demo() -> None:
+    """미리 분석해 둔 데모 결과(잠실 사진 3장)를 불러온다. 외부 API·OCR은 부르지 않는다."""
+    reset_all()
+    try:
+        st.session_state["trip"] = load_trip(DEMO_TRIP_PATH)
+    except Exception:
+        flash("데모 데이터를 불러오지 못했어요. (demo/cache/demo_trip.json 확인)", "error")
+        return
+    st.session_state["demo"] = True
+    st.session_state["city"] = "서울"
+    st.session_state["goto_tab"] = "위치 결과"
+
+
+def stop_demo() -> None:
+    reset_all()
+    st.session_state["city"] = CITY_NONE
+    st.session_state["goto_tab"] = "사진 올리기"
+
+
 # ---------------------------------------------------------------
 # 사이드바
 # ---------------------------------------------------------------
@@ -257,9 +289,11 @@ def sidebar(theme: str) -> None:
         with st.popover("＋ 사진 추가", width="stretch"):
             uploader("side", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
         st.divider()
-        st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", disabled=True,
-                  help="M3에서 연결 예정")
-        st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요")
+        has_demo = DEMO_TRIP_PATH.exists()
+        st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
+                  disabled=not has_demo)
+        st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요" if has_demo
+                   else "데모 데이터가 아직 없어요 (scripts/build_demo.py로 만들어요)")
         if trip().photos:
             with st.popover("처음부터 다시", width="stretch"):
                 st.write("올린 사진과 결과를 모두 지울까요?")
@@ -269,16 +303,19 @@ def sidebar(theme: str) -> None:
 # ---------------------------------------------------------------
 # 제목 (상황에 맞게 바뀐다)
 # ---------------------------------------------------------------
-def header() -> None:
+def header(tab: str) -> None:
+    """tab: 지금 열린 탭 이름"""
     t = trip()
-    tab = st.session_state.get("main_tab", TABS[0])
     n_photos, n_places = len(t.photos), len(t.places)
-    if tab == "위치 결과" and st.session_state.get("sel_photo") in t.located:
-        lp = t.located[st.session_state["sel_photo"]]
-        main = f"여기는 {lp.place.name}이에요" if lp.place else "이 사진은 위치를 찾지 못했어요"
+    sel = st.session_state.get("sel_photo")
+    if sel not in t.located:  # 아직 고른 사진이 없으면 첫 번째 분석 결과
+        sel = next((p.photo_id for p in t.photos if p.photo_id in t.located), None)
+    if tab == "위치 결과" and sel:
+        lp = t.located[sel]
+        main = f"여기는 {josa_ieyo(lp.place.name)}" if lp.place else "이 사진은 위치를 찾지 못했어요"
         sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
-    elif tab == "주변 정보" and t.get_place(st.session_state.get("nearby_place") or ""):
-        p = t.get_place(st.session_state["nearby_place"])
+    elif tab == "주변 정보" and t.places:
+        p = t.get_place(st.session_state.get("nearby_place") or "") or t.places[0]
         main, sub = f"{p.name} 근처에는 이런 곳이 있어요", "반경 안의 장소를 가까운 순으로 보여줘요"
     elif tab == "이동 정보" and n_places >= 2:
         main, sub = f"{t.places[0].name}에서 {t.places[-1].name}까지", "이웃한 두 장소 사이의 이동 방법이에요"
@@ -302,11 +339,11 @@ def tab_upload() -> None:
             uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · JPG, PNG, HEIC · 한 번에 최대 10장")
         else:
             st.markdown(f"**올린 사진 {len(t.photos)}장**")
-            cols = st.columns(4)
+            cols = st.columns(3)
             for i, photo in enumerate(t.photos):
-                with cols[i % 4]:
+                with cols[i % 3]:
                     photo_tile(photo, i + 1)
-            with cols[len(t.photos) % 4]:
+            with cols[len(t.photos) % 3]:
                 with st.popover("＋ 추가", width="stretch"):
                     uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
     with right:
@@ -345,7 +382,7 @@ def photo_tile(photo: PhotoInput, number: int) -> None:
         st.image(photo.thumbnail, width="stretch")
         if photo.gps:
             st.caption("📍 GPS 있음")
-        with st.expander("장소 정보 입력", expanded=False):
+        with st.expander("정보 입력", expanded=False):
             with st.form(key=f"hint_{photo.photo_id}", border=False):
                 text = st.text_input("장소 이름·주소 (선택)", value=photo.hint.place_text,
                                      placeholder="예: 롯데월드, 해운대", key=f"hint_text_{photo.photo_id}")
@@ -597,12 +634,31 @@ def footer() -> None:
 # ---------------------------------------------------------------
 def main() -> None:
     init_state()
+    # 주소에 ?demo=1을 붙이면 바로 데모 모드로 시작 (발표·공유용 링크)
+    if st.query_params.get("demo") == "1" and not st.session_state.get("demo_started"):
+        st.session_state["demo_started"] = True
+        if DEMO_TRIP_PATH.exists():
+            tab = st.query_params.get("main_tab")
+            start_demo()
+            if tab:  # 주소로 탭을 지정했으면 그 탭 유지
+                st.session_state["goto_tab"] = tab
+            st.session_state["demo_started"] = True
+            st.rerun()
     theme = current_theme()
     st.markdown(css(theme), unsafe_allow_html=True)
     sidebar(theme)
-    header()
+    if is_demo():
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.markdown('<div class="ye-demo-bar">데모 모드 · 저장된 예시 결과예요</div>', unsafe_allow_html=True)
+        c2.button("내 사진으로 해보기", on_click=stop_demo, key="stop_demo", width="stretch")
+    # 제목은 열린 탭에 따라 바뀌므로, 자리만 먼저 잡아 두고 탭을 만든 뒤에 채운다
+    header_slot = st.container()
     show_flash()
-    tabs = st.tabs(TABS, key="main_tab", on_change="rerun")
+    # bind="query-params": 지금 탭이 주소(URL)에 남아, 새로고침해도 같은 탭이 열린다
+    tabs = st.tabs(TABS, key="main_tab", on_change="rerun", bind="query-params")
+    active = next((name for name, tab in zip(TABS, tabs) if tab.open), TABS[0])
+    with header_slot:
+        header(active)
     renderers = [tab_upload, lambda: tab_location(theme), lambda: tab_nearby(theme),
                  lambda: tab_places(theme), lambda: tab_travel(theme)]
     for tab, render in zip(tabs, renderers):
