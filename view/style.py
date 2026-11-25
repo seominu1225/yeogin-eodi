@@ -47,13 +47,14 @@ def css(theme: str = "light") -> str:
     vars_ = "\n".join(f"  --{k}: {v};" for k, v in palette(theme).items())
     return f"""
 <style>
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+/* 글꼴(Pretendard)은 .streamlit/config.toml의 theme.font로 지정한다 (아이콘 글꼴을 건드리지 않도록) */
 :root {{
 {vars_}
 }}
-html, body, [class*="st-"], .stMarkdown, button, input, textarea, select {{
-  font-family: 'Pretendard', -apple-system, 'Malgun Gothic', sans-serif;
-}}
+/* 선택된 칩(st.pills)은 진한 남색 (다크: 밝은 색) */
+[data-testid="stBaseButton-pillsActive"] {{ background: var(--chip-on-bg) !important;
+  color: var(--chip-on-text) !important; border-color: var(--chip-on-bg) !important; }}
+[data-testid="stBaseButton-pillsActive"] p {{ color: var(--chip-on-text) !important; }}
 /* 큰 제목 + 회색 부제 */
 .ye-title {{ font-size: 2rem; font-weight: 800; color: var(--text); margin: 0 0 .15rem 0; line-height: 1.3; }}
 .ye-sub {{ color: var(--sub); font-size: .95rem; margin-bottom: .4rem; }}
