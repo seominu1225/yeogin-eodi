@@ -64,7 +64,8 @@ class EasyOcrEngine(OcrEngine):
         for points, text, conf in results:
             xs = [p[0] for p in points]
             ys = [p[1] for p in points]
-            out.append(RawOcr(str(text), float(conf), (min(xs), min(ys), max(xs), max(ys))))
+            box = (float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys)))
+            out.append(RawOcr(str(text), float(conf), box))
         return out
 
 
@@ -103,6 +104,7 @@ INSTA_UI_PATTERNS = [
 ]
 # 숫자·기호만 있는 글자 (전화번호, 가격, 시간 등)
 _ONLY_DIGITS_SYMBOLS = re.compile(r"^[\d\W_]+$")
+_HASHTAG = re.compile(r"#([0-9A-Za-z가-힣_]{2,})")
 
 
 def _normalize(text: str) -> str:
@@ -154,6 +156,14 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
             if 0 < r.box[1] - first.box[1] <= max(line_h * 3, h * 0.05) and abs(r.box[0] - first.box[0]) < w * 0.1:
                 location_tag_ids.add(id(r))
                 break
+
+    # 본문 중간의 해시태그("가을 나들이 #서울여행 #고궁")는 따로 떼어 해시태그 후보로 만든다
+    split: list[RawOcr] = []
+    for r in raws:
+        tags = _HASHTAG.findall(r.text)
+        if insta and tags and not r.text.strip().startswith("#"):
+            split.extend(RawOcr("#" + t, r.confidence, r.box) for t in tags)
+    raws = list(raws) + split
 
     results: list[OcrText] = []
     for r in raws:

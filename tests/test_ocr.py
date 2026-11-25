@@ -87,3 +87,18 @@ def test_run_ocr_with_fake_engine():
 
     texts = ocr.run_ocr(FakeEngine(), Image.new("RGB", (1000, 800)))
     assert texts[0].text == "GYRO SWING"
+
+
+def test_hashtags_inside_body_line_are_split():
+    raws = [
+        RawOcr("travel_diary", 0.95, (130, 130, 400, 170)),
+        RawOcr("경복궁", 0.9, (130, 185, 260, 220)),
+        RawOcr("팔로우", 0.95, (880, 140, 990, 175)),
+        RawOcr("좋아요 1,234개", 0.9, (30, 1400, 300, 1440)),
+        RawOcr("가을 나들이 #서울여행 #고궁", 0.9, (30, 1460, 600, 1500)),
+    ]
+    texts = ocr.clean_ocr_results(raws, (1080, 1920))
+    by_text = {t.text: t for t in texts}
+    assert by_text["고궁"].kind == "hashtag"
+    assert by_text["서울여행"].kind == "hashtag"
+    assert texts[0].text == "경복궁"
