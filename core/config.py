@@ -83,6 +83,20 @@ REC_MAX_PER_CATEGORY = 5
 WALK_KMH = 4.0               # 도보 평균 속도 (추정값 계산용)
 
 # ---------------------------------------------------------------
+# 이동 정보
+# ---------------------------------------------------------------
+# 카카오모빌리티 자동차 길찾기 (developers.kakaomobility.com/guide/navi-api/directions.html)
+KAKAO_NAVI_URL = "https://apis-navi.kakaomobility.com/v1/directions"
+# ODsay 대중교통 길찾기 (lab.odsay.com/guide/releaseReference)
+ODSAY_TRANSIT_URL = "https://api.odsay.com/v1/api/searchPubTransPathT"
+ODSAY_DAILY_LIMIT = 30       # 무료(Basic) 하루 호출 제한
+ODSAY_SAFETY_MARGIN = 2      # 제한에 가까워지면(28회) 미리 멈춘다
+USAGE_DIR = ROOT_DIR / "data" / "usage"
+NEAR_KM = 1.0                # 이보다 가까우면 도보만 추천하고 다른 API는 부르지 않는다
+DETOUR = 1.3                 # 직선거리 → 실제 길 거리 보정 배수
+SPEED_KMH = {"walk": 4.0, "transit": 15.0, "car": 40.0}  # 추정값 평균 속도
+
+# ---------------------------------------------------------------
 # 위치 찾기 설정
 # ---------------------------------------------------------------
 OCR_MAX_SIDE = 1600          # OCR 전에 사진 긴 변을 이 크기로 줄인다
