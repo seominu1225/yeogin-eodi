@@ -55,6 +55,9 @@ def css(theme: str = "light") -> str:
 [data-testid="stButtonGroup"] button[data-selected="true"] {{ background: var(--chip-on-bg) !important;
   color: var(--chip-on-text) !important; border-color: var(--chip-on-bg) !important; }}
 [data-testid="stButtonGroup"] button[data-selected="true"] p {{ color: var(--chip-on-text) !important; }}
+/* 위쪽 여백 줄이기 (콘티처럼 제목이 위에 붙게) */
+[data-testid="stMainBlockContainer"] {{ padding-top: 3.6rem; }}
+[data-testid="stSidebarHeader"] {{ height: 1rem; min-height: 1rem; }}
 /* 큰 제목 + 회색 부제 */
 .ye-title {{ font-size: 2rem; font-weight: 800; color: var(--text); margin: 0 0 .15rem 0; line-height: 1.3; }}
 .ye-sub {{ color: var(--sub); font-size: .95rem; margin-bottom: .4rem; }}
