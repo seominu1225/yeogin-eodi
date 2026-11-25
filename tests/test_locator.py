@@ -154,3 +154,53 @@ def test_manual_search_and_set():
     set_manual_place(r, cands[0])
     assert r.place.name == "롯데월드타워" and r.place.basis == "manual"
     assert loc.MSG_NOT_FOUND not in r.warnings
+
+
+def test_branch_store_is_not_chosen_for_building_sign():
+    # 실제 카카오 응답(2026-11-26): "LOTTE WORLD MALL" 1위가 몰 안의 매장이었다
+    store = SearchHit("무신사 스탠다드 롯데월드몰 잠실점", Coord(37.5137, 127.1042), "서울 송파구 신천동 29",
+                      category="가정,생활 > 패션 > 의류판매", place_id="kakao:3020864")
+    mall = SearchHit("롯데월드타워&롯데월드몰", Coord(37.5134, 127.1040), "서울 송파구 신천동 29",
+                     category="가정,생활 > 복합쇼핑몰", place_id="kakao:2")
+    s = FakeSearcher(keyword={"LOTTE WORLD MALL": [store, mall], "롯데월드몰": [store, mall]})
+    ocr = FakeOcr([RawOcr("LOTTE WORLD MALL", 0.9, (100, 100, 900, 300))])
+    assert Locator(s, ocr).locate(photo(), IMG).place.name == "롯데월드타워&롯데월드몰"
+    assert Locator(s).locate(photo("롯데월드몰", pid="p2")).place.name == "롯데월드타워&롯데월드몰"
+
+
+def test_branch_query_keeps_branch():
+    assert loc.is_branch("스타벅스 강남R점") and not loc.is_branch("롯데월드몰")
+    hits = [SearchHit("스타벅스 강남R점", Coord(37.5, 127.0)), SearchHit("스타벅스 리저브", Coord(37.5, 127.0))]
+    assert loc.rank_hits("스타벅스 강남R점", hits)[0].name == "스타벅스 강남R점"
+
+
+def test_scoped_search_reorders_by_name_similarity():
+    # 실제 카카오 응답(2026-11-26): 서울시청 기준 반경 검색에서 정확한 '서울스카이'가 6위
+    near_similar = [SearchHit(n, Coord(37.566, 126.978), place_id=f"k{i}") for i, n in enumerate(
+        ["서울특별시청 하늘광장갤러리", "로얄호텔서울 클럽스카이라운지", "서울하늘에치과의원", "서울스카이치과의원", "서울하늘치과의원"])]
+    exact = SearchHit("서울스카이", Coord(37.5126, 127.1025), "서울 송파구 신천동 29", place_id="kakao:680691609")
+    s = FakeSearcher(keyword={"서울스카이": near_similar + [exact]})
+    cands = Locator(s, area=TripArea(city="서울")).search_manual("서울스카이")
+    assert cands[0].name == "서울스카이"
+    kw = [c for c in s.calls if c[0] == "keyword"][0]
+    assert kw[2] is not None  # 도시 범위로 검색했고
+
+
+def test_generic_word_does_not_beat_merged_sign():
+    # 실제: "WORLD" 단독 검색이 'T world PS&M 을지로점'을 1위로 올렸다
+    tworld = SearchHit("T world PS&M 을지로점", Coord(37.5636, 126.9850), "서울 중구", place_id="kakao:t")
+    mall = SearchHit("롯데월드타워&롯데월드몰", Coord(37.5134, 127.1040), "서울 송파구 신천동 29", place_id="kakao:2")
+    s = FakeSearcher(keyword={"WORLD": [tworld], "LOTTE WORLD MALL": [mall]})
+    ocr = FakeOcr([RawOcr("WORLD", 0.98, (320, 100, 520, 200)), RawOcr("LOTTE", 0.99, (100, 100, 300, 200)),
+                   RawOcr("MALL", 0.9, (540, 100, 700, 200))])
+    r = Locator(s, ocr, TripArea(city="서울")).locate(photo(), IMG)
+    assert r.place.name == "롯데월드타워&롯데월드몰"
+    assert not any(c[0] == "keyword" and c[1] == "WORLD" for c in s.calls)
+
+
+def test_gps_prefers_tourist_spot_over_culture():
+    gps = Coord(37.5126, 127.1025)
+    museum = SearchHit("롯데뮤지엄", gps, "서울 송파구", category_code="CT1", place_id="m", distance_m=7)
+    sky = SearchHit("서울스카이", gps, "서울 송파구", category_code="AT4", place_id="s", distance_m=12)
+    s = FakeSearcher(category={"AT4": [sky], "CT1": [museum]})
+    assert Locator(s).locate(photo(gps=gps)).place.name == "서울스카이"
