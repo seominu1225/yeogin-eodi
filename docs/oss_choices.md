@@ -87,6 +87,27 @@
 | Playwright (설치된 Chrome 사용) | 화면 스크린샷, 실제 브라우저로 사진 업로드 → 위치 찾기 흐름 확인. 헤드리스 Chrome 단독 스크린샷은 Streamlit 재실행·지도를 기다리지 못해 빈 화면이 찍혔다 |
 | streamlit.testing (AppTest) | pytest 안에서 브라우저 없이 app.py를 실행해 탭·버튼 동작 확인 |
 
-## 앞으로 추가할 것 (M3)
-- 자동차: 카카오모빌리티 길찾기 / 대중교통: ODsay
-- 출처 표기 문구 — 각 이용약관 확인 후 기록
+## 이동 정보
+| 선택 | 대안 | 고른 이유 |
+| --- | --- | --- |
+| 카카오모빌리티 자동차 길찾기 | 네이버 Directions(유료 클라우드 가입), T맵 | 카카오 로컬과 **같은 REST 키**로 쓸 수 있고 하루 10,000건 무료. 통행료·택시 요금을 함께 준다 |
+| ODsay 대중교통 길찾기 | 공공 대중교통 API(지역별로 나뉨), 카카오·네이버(공개 대중교통 API 없음) | 전국 지하철·버스 환승 경로와 요금을 한 번에 준다. 무료(Basic)는 **하루 30회** → 디스크 캐시, 구간을 열 때만 조회, 1km 미만은 호출 안 함, 28회에서 미리 멈춤 |
+| 추정값(직선거리 × 1.3 ÷ 평균 속도) | 도보 길찾기 API | 도보 실제 경로는 범위 밖(향후 계획). API가 실패해도 앱이 멈추지 않게 하는 대체값 |
+
+공식 문서에서 확인한 내용 (2026-11-26)
+- 카카오모빌리티 (developers.kakaomobility.com/guide/navi-api/directions.html): `GET https://apis-navi.kakaomobility.com/v1/directions`,
+  `Authorization: KakaoAK {REST 키}`, origin/destination = "경도,위도", priority RECOMMEND, summary=true →
+  routes[0].result_code(0 성공, 1 경로 없음, 102/103 주변 도로 없음, 104 5m 이내), summary.distance(m), duration(초), fare.taxi, fare.toll.
+  오류: 401/-401 인증, 429 또는 -10 쿼터 초과. 하루 무료 10,000건
+- ODsay (lab.odsay.com/guide/releaseReference): `searchPubTransPathT`, SX·SY(출발 경도·위도), EX·EY, apiKey, OPT.
+  result.path[].info.totalTime(분), payment, busTransitCount, subwayTransitCount, totalDistance, subPath[].trafficType(1 지하철, 2 버스, 3 도보).
+  오류 -98(700m 이내), -99(결과 없음). 오류 응답 형식은 문서에 없어 {code,msg}와 [{code,message}] 둘 다 처리
+- ODsay 키에는 '/' 같은 글자가 있어 URL에 직접 붙이지 않고 requests params로 넘긴다
+
+## 출처 표기 (각 약관·안내에서 확인, 2026-11-26)
+| 출처 | 확인한 조건 | 적용 |
+| --- | --- | --- |
+| ODsay LAB | 운영정책 §10 상표 사용 가이드: ODsay의 상표임을 반드시 밝혀야 함, 예시 "powered by www.ODsay.com". 대중교통 정보를 보여주는 결과 화면에 표시. 무료(Basic)는 개인·학생 등 비상업적 이용 (lab.odsay.com/doc/totalPolicy, /guide/guide) | 이동 정보 탭(대중교통 결과가 있을 때), 화면 하단, HTML 내보내기 하단에 "powered by www.ODsay.com" |
+| 한국관광공사 TourAPI | 공공데이터포털: 이용허락범위 제한 없음, 이미지는 공공누리 1유형·3유형(3유형은 변형 금지), 비방·CI/BI 사용 금지. 정해진 출처 문구는 찾지 못함 | 주변 정보 카드에 "출처: 한국관광공사", 하단 출처. 이미지는 원본 주소 그대로 표시(변형하지 않음), 저장소에 올리지 않음 |
+| 카카오 (로컬, 모빌리티) | 약관 페이지가 404여서 표기 의무를 확인하지 못함 | 하단 출처에 "카카오(장소 검색·길찾기)" 표기 |
+| OpenStreetMap 지도 타일 | Folium 기본 표기(© OpenStreetMap contributors) 유지 | 지도 오른쪽 아래 + 하단 출처 |
