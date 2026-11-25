@@ -17,7 +17,7 @@ LIGHT = {
     "bg": "#F7F9FB", "card": "#FFFFFF", "border": "#EDF0F3", "empty": "#DCE3EA",
     "blue": "#0077B6", "blue-soft": "#E0EFF8", "amber": "#E8A33D",
     "ok-bg": "#E6F4EA", "ok-text": "#1C6B3A", "warn-bg": "#FFF4E0", "warn-text": "#8A5A00",
-    "chip-on-bg": "#14213D", "chip-on-text": "#FFFFFF", "selected-border": "#14213D", "input-bg": "#FFFFFF",
+    "chip-on-bg": "#14213D", "chip-on-text": "#FFFFFF", "selected-border": "#14213D", "input-bg": "#FFFFFF", "input-bg-side": "#F7F9FB",
     "line": "#14213D",
 }
 DARK = {
@@ -25,7 +25,7 @@ DARK = {
     "bg": "#0E1526", "card": "#172036", "border": "#232C45", "empty": "#2A3550",
     "blue": "#0077B6", "blue-soft": "#13324A", "amber": "#E8A33D",
     "ok-bg": "#163A26", "ok-text": "#8FD9A8", "warn-bg": "#3A2F16", "warn-text": "#F2C46B",
-    "chip-on-bg": "#E8EDF5", "chip-on-text": "#0E1526", "selected-border": "#E8EDF5", "input-bg": "#0E1526",
+    "chip-on-bg": "#E8EDF5", "chip-on-text": "#0E1526", "selected-border": "#E8EDF5", "input-bg": "#0E1526", "input-bg-side": "#0E1526",
     "line": "#E8EDF5",
 }
 
@@ -42,15 +42,71 @@ def palette(theme: str) -> dict:
     return DARK if theme == "dark" else LIGHT
 
 
+def _vars(pal: dict) -> str:
+    return "\n".join(f"  --{k}: {v};" for k, v in pal.items())
+
+
+# 실제로 그려진 테마를 알아내 <html data-ye-theme="light|dark">로 표시하는 작은 스크립트.
+# 왜 필요한가: st.context.theme.type은 "처음 열 때"와 "설정 메뉴에서 테마를 바꾼 직후"에
+# 틀린 값을 줄 수 있다고 공식 문서에 적혀 있다 (GitHub issue #11920).
+# 그래서 Python에서 테마를 골라 CSS를 만들면 라이트 화면에 다크 색이 나올 수 있다.
+# 대신 브라우저에서 앱 배경색의 밝기를 직접 재서 속성을 달고, CSS는 그 속성을 따라간다.
+# 지도(st_folium)는 같은 출처 iframe이라 그 안 문서에도 같은 속성을 달아 준다.
+THEME_JS = r"""
+<script>
+(function () {
+  if (window.__yeThemeWatch) { window.__yeThemeWatch(); return; }
+  function detect() {
+    var app = document.querySelector('.stApp') || document.body;
+    var m = getComputedStyle(app).backgroundColor.match(/\d+(\.\d+)?/g);
+    if (!m) return 'light';
+    var lum = 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2];
+    return lum < 128 ? 'dark' : 'light';
+  }
+  function apply() {
+    var t = detect();
+    if (document.documentElement.getAttribute('data-ye-theme') !== t) {
+      document.documentElement.setAttribute('data-ye-theme', t);
+    }
+    document.querySelectorAll('iframe').forEach(function (f) {
+      try {
+        var d = f.contentDocument;
+        if (d && d.documentElement.getAttribute('data-ye-theme') !== t) {
+          d.documentElement.setAttribute('data-ye-theme', t);
+        }
+      } catch (e) {}
+    });
+  }
+  window.__yeThemeWatch = apply;
+  apply();
+  setInterval(apply, 400);
+})();
+</script>
+"""
+
+
 def css(theme: str = "light") -> str:
-    """앱 전체에 넣을 <style>. theme은 "light" 또는 "dark"."""
-    vars_ = "\n".join(f"  --{k}: {v};" for k, v in palette(theme).items())
+    """앱 전체에 넣을 <style>.
+    라이트·다크 색을 둘 다 넣어 두고, THEME_JS가 단 data-ye-theme 속성에 따라 바뀐다.
+    theme(Python이 짐작한 값)은 스크립트가 돌기 전 아주 잠깐만 쓰는 기본값이다."""
+    guess = palette(theme)
     return f"""
 <style>
 /* 글꼴(Pretendard)은 .streamlit/config.toml의 theme.font로 지정한다 (아이콘 글꼴을 건드리지 않도록) */
 :root {{
-{vars_}
+{_vars(guess)}
 }}
+:root[data-ye-theme="light"] {{
+{_vars(LIGHT)}
+}}
+:root[data-ye-theme="dark"] {{
+{_vars(DARK)}
+}}
+/* 로고: 테마에 맞는 파일 하나만 보이게 (라이트 logo.svg, 다크 logo-dark.svg) */
+.ye-logo-dark {{ display: {"inline" if theme == "dark" else "none"}; }}
+.ye-logo-light {{ display: {"none" if theme == "dark" else "inline"}; }}
+:root[data-ye-theme="light"] .ye-logo-dark, :root[data-ye-theme="dark"] .ye-logo-light {{ display: none; }}
+:root[data-ye-theme="light"] .ye-logo-light, :root[data-ye-theme="dark"] .ye-logo-dark {{ display: inline; }}
 /* 선택된 칩(st.pills)은 진한 남색 (다크: 밝은 색) */
 [data-testid="stButtonGroup"] button[data-selected="true"] {{ background: var(--chip-on-bg) !important;
   color: var(--chip-on-text) !important; border-color: var(--chip-on-bg) !important; }}
@@ -61,9 +117,22 @@ def css(theme: str = "light") -> str:
 /* 큰 제목 + 회색 부제 */
 .ye-title {{ font-size: 2rem; font-weight: 800; color: var(--text); margin: 0 0 .15rem 0; line-height: 1.3; }}
 .ye-sub {{ color: var(--sub); font-size: .95rem; margin-bottom: .4rem; }}
-/* 탭 밑줄을 강조색으로 */
-.stTabs [data-baseweb="tab-highlight"] {{ background-color: var(--accent); }}
-.stTabs [aria-selected="true"] p {{ font-weight: 700; }}
+/* 탭: 콘티처럼 넉넉한 간격, 선택 탭은 진한 글자 + 굵게 + 코랄 밑줄, 나머지는 보조 글자색 */
+.stTabs [role="tablist"] {{ gap: 0; }}
+.stTabs [role="tab"] {{ padding: 10px 18px; }}
+.stTabs [role="tab"] p {{ font-size: 1rem; color: var(--sub); }}
+.stTabs [aria-selected="true"] p {{ font-weight: 700; color: var(--text); }}
+/* 사이드바 이동수단 체크박스: 콘티처럼 한 줄씩 옅은 배경 칸 (다크: #0E1526) */
+[data-testid="stSidebar"] [data-testid="stCheckbox"] {{ background: var(--input-bg-side); border-radius: 10px;
+  padding: 8px 12px; width: 100%; }}
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stCheckbox"]) {{ width: 100%; }}
+/* 지도(st_folium iframe): 둥근 모서리 + 얇은 테두리 */
+iframe[title="streamlit_folium.st_folium"] {{ border: 1px solid var(--border) !important; border-radius: 14px; }}
+/* 사진 선택·구간 선택 칩은 오른쪽 위에 (콘티 02, 05) */
+.st-key-sel_photo, .st-key-sel_seg {{ width: 100% !important; display: flex; justify-content: flex-end; }}
+/* 코랄 큰 버튼 */
+.stButton button[kind="primary"], .stDownloadButton button[kind="primary"] {{ min-height: 3rem; }}
+.stButton button[kind="primary"] p, .stDownloadButton button[kind="primary"] p {{ font-size: 1.05rem; font-weight: 700; }}
 /* 카드: st.container(border=True, key="card-...")에 적용 */
 [class*="st-key-card"] {{ background: var(--card); border-radius: 14px; }}
 /* 배지 */
@@ -95,6 +164,14 @@ def css(theme: str = "light") -> str:
 /* 업로드 영역 점선 테두리 */
 [data-testid="stFileUploaderDropzone"] {{ border: 2px dashed var(--sub); border-radius: 14px;
   background: var(--card); min-height: 150px; }}
+/* 사진이 하나도 없을 때의 큰 업로드 영역 (콘티 01): 가운데 정렬 + 넉넉한 높이 */
+.st-key-up_main_box [data-testid="stFileUploaderDropzone"] {{ min-height: 300px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }}
+.st-key-up_main_box [data-testid="stFileUploaderDropzone"] > * {{ flex: 0 0 auto !important; height: auto !important;
+  min-height: 0 !important; }}
+.st-key-up_main_box [data-testid="stFileUploaderDropzone"]::before {{ content: "🖼️"; font-size: 1.6rem;
+  width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); display: flex;
+  align-items: center; justify-content: center; }}
 /* 코랄 큰 버튼 (type="primary") */
 .stButton button[kind="primary"], .stDownloadButton button[kind="primary"] {{ font-weight: 700; border-radius: 10px; }}
 .stButton button[kind="secondary"] {{ border-radius: 10px; }}
@@ -144,6 +221,11 @@ def logo_data_uri(theme: str = "light") -> str:
 
 
 def logo_html(theme: str = "light", width: int = 150) -> str:
+    """theme="auto"면 라이트·다크 로고를 둘 다 넣고 CSS가 맞는 것만 보여준다 (앱 화면용).
+    "light"/"dark"는 그 파일 하나만 (HTML 내보내기 등)."""
+    if theme == "auto":
+        return (f'<img class="ye-logo-light" src="{logo_data_uri("light")}" width="{width}" alt="여긴어디">'
+                f'<img class="ye-logo-dark" src="{logo_data_uri("dark")}" width="{width}" alt="여긴어디">')
     return f'<img src="{logo_data_uri(theme)}" width="{width}" alt="여긴어디">'
 
 
