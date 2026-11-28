@@ -17,6 +17,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -37,7 +38,10 @@ MODEL_DOWNLOAD_MB = 605              # Hugging Face laion/CLIP-ViT-B-32-laion2B-
 INDEX_DIR = DATA_DIR / "image_index"  # .gitignore (임베딩 캐시)
 REF_CONTENT_TYPES = ("12", "14")      # TourAPI 관광지, 문화시설 (랜드마크가 있는 곳)
 REF_ROWS_PER_CALL = 100              # TourAPI 한 번에 받는 건수 (페이지를 넘기며 전부 받는다)
-MAX_REF_PHOTOS = 2000                 # 안전 상한: 대표 사진이 있는 관광지·문화시설은 전부 쓰되, 이 이상은 자른다
+MAX_REF_PHOTOS = 2000                 # 도시 정답지 안전 상한: 대표 사진이 있는 관광지·문화시설은 전부 쓰되, 이 이상은 자른다
+NATION = "전국"                       # 전국 정답지 이름 (도시를 고르지 않았을 때 비교 대상)
+MAX_NATION_PHOTOS = 20000             # 전국 정답지 안전 상한 (2026-11-28 기준 관광지 12,573 + 문화시설 2,807곳)
+CHECKPOINT_EVERY = 8                  # 이만큼의 묶음(batch)마다 중간 결과를 저장 → 끊겨도 이어서 만든다
 MATCH_TOP_K = 3
 # 코사인 유사도 기준값 — 서울 1,299곳 인덱스로 실제 측정해 정했다 (2026-11-28, docs/dev_log.md)
 #   0.84 이상만 보여주면: 보여준 것 중 1위 정답 71%, 3위 안 86%, 다른 도시 사진(음성)을 잘못 보여준 비율 5%
@@ -45,8 +49,13 @@ MATCH_TOP_K = 3
 #   0.80으로 낮추면 1위 정답 50%로 떨어져 엉뚱한 후보가 많아진다
 MATCH_MIN_SIMILARITY = 0.84           # 이보다 낮으면 후보를 보여주지 않고 직접 입력을 안내
 MATCH_CONFIRM_SIMILARITY = 0.88       # 이 이상이면 1위를 확정, 그 사이면 후보로만 보여주고 고르게 한다
+# 전국 정답지 기준값 — 비교 대상이 10배 넘게 많아 비슷한 사진도 많다. 전국 정답지로 다시 재서 정한다 (dev_log)
+NATION_MIN_SIMILARITY = 0.84
+NATION_CONFIRM_SIMILARITY = 0.88
 
 MSG_NEED_CITY = "도시를 고르면 사진 모양으로도 찾아볼 수 있어요"
+MSG_NEED_CITY_OR_NATION = ("도시를 고르거나, 사이드바에서 '전국 정답지'를 만들어 두면 "
+                           "모르는 장소도 사진 모양으로 찾아볼 수 있어요")
 MSG_INDEX_NOT_READY = ("사이드바의 '사진 모양 찾기 준비'를 누르면 글자가 없는 사진도 "
                        "비슷한 관광지 사진으로 찾아볼 수 있어요")
 MSG_LOW_SIMILARITY = ("비슷한 관광지 사진을 찾지 못했어요. 장소 이름을 '정보 입력'에 직접 적거나 "
@@ -75,6 +84,7 @@ class RefPlace:
     image_url: str
     license: str = ""        # cpyrhtDivCd: "Type1" | "Type3"
     content_type: str = ""
+    thumb_url: str = ""      # 작은 대표 사진(firstimage2, 약 300px) — 정답지를 작은 사진으로 만들 때만 쓴다
 
     @property
     def coord(self) -> Coord:
@@ -90,13 +100,20 @@ def ref_from_tour_item(item: dict) -> Optional[RefPlace]:
         lat, lng = float(item["mapy"]), float(item["mapx"])
     except (KeyError, TypeError, ValueError):
         return None
-    if url.startswith("http://"):  # 같은 주소가 https로도 열린다 (혼합 콘텐츠 경고 방지)
-        url = "https://" + url[len("http://"):]
+    def https(u: str) -> str:  # 같은 주소가 https로도 열린다 (혼합 콘텐츠 경고 방지)
+        return "https://" + u[len("http://"):] if u.startswith("http://") else u
+
     return RefPlace(
         content_id=str(item.get("contentid", "")), name=str(item.get("title", "")).strip(),
-        lat=lat, lng=lng, address=str(item.get("addr1", "")).strip(), image_url=url,
+        lat=lat, lng=lng, address=str(item.get("addr1", "")).strip(), image_url=https(url),
         license=str(item.get("cpyrhtDivCd", "")), content_type=str(item.get("contenttypeid", "")),
+        thumb_url=https((item.get("firstimage2") or "").strip()),
     )
+
+
+def _ref_from_dict(d: dict) -> RefPlace:
+    """저장된 정답지의 장소 정보 → RefPlace (예전에 만든 정답지에 없던 필드는 기본값)."""
+    return RefPlace(**{k: v for k, v in d.items() if k in RefPlace.__dataclass_fields__})
 
 
 # ---------------------------------------------------------------
@@ -215,7 +232,7 @@ class CityIndex:
             return None
         if model and meta.get("model") and meta["model"] != model:
             return None  # 다른 모델로 만든 인덱스는 섞어 쓰지 않는다
-        refs = [RefPlace(**r) for r in meta.get("refs", [])]
+        refs = [_ref_from_dict(r) for r in meta.get("refs", [])]
         if len(refs) != len(vectors):
             return None
         return cls(refs, vectors, meta.get("model", ""))
@@ -233,19 +250,28 @@ def fetch_image(url: str, timeout: float = 15.0) -> Image.Image:
     return img.convert("RGB")
 
 
+class BuildPaused(Exception):
+    """정답지를 만들다 멈춤 (이번 실행 사진 수 한도, TourAPI 하루 한도 등). 중간 결과는 저장돼 있어 이어서 만들 수 있다."""
+
+    def __init__(self, done: int, total: int, reason: str):
+        super().__init__(reason)
+        self.done, self.total, self.reason = done, total, reason
+
+
 class ImageMatcher:
-    """도시별 인덱스를 만들고(한 번만), 사진과 가장 비슷한 관광지를 찾는다."""
+    """도시별(또는 전국) 정답지를 만들고(한 번만), 사진과 가장 비슷한 관광지를 찾는다."""
 
     def __init__(self, embedder: ImageEmbedder, tour=None, root: Path = INDEX_DIR,
-                 image_loader: Callable[[str], Image.Image] = fetch_image):
+                 image_loader: Callable[[str], Image.Image] = fetch_image, small_images: bool = False):
         self.embedder = embedder
-        self.tour = tour                     # recommend.nearby.TourApiClient (location_based 사용)
+        self.tour = tour                     # recommend.nearby.TourApiClient
         self.root = root
         self.image_loader = image_loader
+        self.small_images = small_images     # True면 작은 대표 사진(firstimage2)으로 계산 (내려받는 양이 약 1/60)
         self._indexes: dict[str, CityIndex] = {}
 
     def index_for(self, city: Optional[str]) -> Optional[CityIndex]:
-        """이미 만들어 둔 인덱스 (없으면 None). 인덱스를 새로 만들지는 않는다."""
+        """이미 만들어 둔 정답지 (없으면 None). 정답지를 새로 만들지는 않는다."""
         if not city:
             return None
         if city not in self._indexes:
@@ -255,11 +281,17 @@ class ImageMatcher:
             self._indexes[city] = idx
         return self._indexes[city]
 
-    def collect_refs(self, city: str, limit: int = MAX_REF_PHOTOS) -> list[RefPlace]:
-        """TourAPI에서 그 도시의 관광지·문화시설 중 대표 사진이 있는 곳을 모두 모은다 (상한 limit)."""
-        if city not in CITIES:
+    def collect_refs(self, city: str, limit: Optional[int] = None) -> list[RefPlace]:
+        """TourAPI에서 그 도시(또는 전국)의 관광지·문화시설 중 대표 사진이 있는 곳을 모두 모은다.
+        목록은 페이지마다 디스크 캐시되므로, 중간에 끊겨도 다시 부르면 받아 둔 페이지는 건너뛴다."""
+        if city == NATION:
+            limit = limit or MAX_NATION_PHOTOS
+            codes: list[tuple[Optional[str], Optional[str]]] = [(None, None)]
+        elif city in CITIES:
+            limit = limit or MAX_REF_PHOTOS
+            codes = resolve_city_codes(self.tour, city)
+        else:
             raise ValueError(f"알 수 없는 도시: {city}")
-        codes = resolve_city_codes(self.tour, city)
         refs: dict[str, RefPlace] = {}
         for ctype in REF_CONTENT_TYPES:
             if codes:
@@ -280,37 +312,110 @@ class ImageMatcher:
 
     def _safe_load(self, ref: RefPlace) -> Optional[Image.Image]:
         """대표 사진 한 장을 메모리로 받아 작게 줄인다 (모델 입력은 224px라 충분). 실패하면 None."""
+        url = ref.thumb_url if self.small_images and ref.thumb_url else ref.image_url
         try:
-            img = self.image_loader(ref.image_url)
+            img = self.image_loader(url)
             img.thumbnail((448, 448))
             return img
         except Exception:  # 끊긴 링크 등은 그 사진만 건너뛴다
             return None
 
-    def build_index(self, city: str, progress: Callable[[float, str], None] = lambda f, m: None,
-                    limit: int = MAX_REF_PHOTOS, workers: int = 8, batch: int = 32) -> tuple[CityIndex, list[str]]:
-        """도시 인덱스를 처음 만든다. (인덱스, 사진을 못 받은 곳) 반환.
-        사진은 batch장씩 받아(동시에 workers개) 바로 임베딩하고 버린다 — 수천 장도 메모리에 쌓이지 않는다."""
-        progress(0.0, "관광지 목록을 불러오는 중")
-        refs = self.collect_refs(city, limit)
+    # --- 이어받기: 중간 결과(임베딩 조각)를 정답지 폴더의 _partial 에 저장한다 ---
+    def _partial_dir(self, city: str) -> Path:
+        return CityIndex.folder(city, self.root) / "_partial"
+
+    def partial_status(self, city: str) -> Optional[tuple[int, int]]:
+        """만들다 멈춘 정답지가 있으면 (끝낸 사진 수, 전체 사진 수), 없으면 None."""
+        try:
+            meta = json.loads((self._partial_dir(city) / "status.json").read_text(encoding="utf-8"))
+            return int(meta["done"]), int(meta["total"])
+        except (OSError, ValueError, KeyError):
+            return None
+
+    def _load_parts(self, city: str) -> tuple[list[RefPlace], list[np.ndarray], list[str], set[str]]:
         kept: list[RefPlace] = []
         vecs: list[np.ndarray] = []
         skipped: list[str] = []
-        total = max(len(refs), 1)
+        done_ids: set[str] = set()
+        for meta_path in sorted(self._partial_dir(city).glob("part_*.json")):
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                v = np.load(meta_path.with_suffix(".npy"))
+            except (OSError, ValueError):
+                continue  # 저장 중에 끊긴 조각은 버리고 다시 계산한다
+            if meta.get("model") != self.embedder.name or len(meta["refs"]) != len(v):
+                continue
+            kept += [_ref_from_dict(r) for r in meta["refs"]]
+            if len(v):
+                vecs.append(v)
+            skipped += meta.get("skipped", [])
+            done_ids |= {r["content_id"] for r in meta["refs"]} | set(meta.get("skipped_ids", []))
+        return kept, vecs, skipped, done_ids
+
+    def _save_part(self, city: str, refs: list[RefPlace], vecs: list[np.ndarray], skipped: list[RefPlace],
+                   done: int, total: int) -> None:
+        d = self._partial_dir(city)
+        d.mkdir(parents=True, exist_ok=True)
+        name = f"part_{len(list(d.glob('part_*.json'))):05d}"
+        np.save(d / f"{name}.npy", np.concatenate(vecs) if vecs else np.zeros((0, 1), "float32"))
+        meta = {"model": self.embedder.name, "refs": [asdict(r) for r in refs],
+                "skipped": [r.name for r in skipped], "skipped_ids": [r.content_id for r in skipped]}
+        # 조각(.npy)을 먼저 쓰고 설명(.json)을 나중에 써서, 중간에 끊겨도 반쪽 조각을 쓰지 않게 한다
+        (d / f"{name}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        (d / "status.json").write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
+
+    def build_index(self, city: str, progress: Callable[[float, str], None] = lambda f, m: None,
+                    limit: Optional[int] = None, workers: int = 8, batch: int = 32,
+                    max_photos: Optional[int] = None) -> tuple[CityIndex, list[str]]:
+        """정답지를 만든다 (멈췄던 것이 있으면 이어서). (정답지, 사진을 못 받은 곳) 반환.
+
+        - 사진은 batch장씩 받아(동시에 workers개) 바로 임베딩하고 버린다 — 수만 장도 메모리에 쌓이지 않는다.
+        - CHECKPOINT_EVERY 묶음마다 중간 결과를 저장한다. 앱을 닫거나 끊겨도 다음에 이어서 만든다.
+        - max_photos장을 새로 계산하면 BuildPaused로 멈춘다 (며칠에 나눠 만들기).
+        - TourAPI 한도(ApiError)로 목록을 다 못 받으면 그대로 오류를 올린다. 받은 페이지는 캐시돼 있다."""
+        progress(0.0, "관광지 목록을 불러오는 중")
+        refs = self.collect_refs(city, limit)
+        kept, vecs, skipped, done_ids = self._load_parts(city)
+        todo = [r for r in refs if r.content_id not in done_ids]
+        total = len(refs)
+        done = total - len(todo)
+        new_refs: list[RefPlace] = []
+        new_vecs: list[np.ndarray] = []
+        new_skipped: list[RefPlace] = []
+        processed = 0
+
+        def flush() -> None:
+            nonlocal new_refs, new_vecs, new_skipped
+            if new_refs or new_skipped:
+                self._save_part(city, new_refs, new_vecs, new_skipped, done, total)
+                kept.extend(new_refs)
+                vecs.extend(new_vecs)
+                skipped.extend(r.name for r in new_skipped)
+                new_refs, new_vecs, new_skipped = [], [], []
+
+        label = "전국" if city == NATION else city
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for start in range(0, len(refs), batch):
-                chunk = refs[start:start + batch]
+            for n, start in enumerate(range(0, len(todo), batch), 1):
+                if max_photos is not None and processed >= max_photos:
+                    flush()
+                    raise BuildPaused(done, total, f"이번 실행에서 {processed}장을 계산했어요")
+                chunk = todo[start:start + batch]
                 imgs = list(pool.map(self._safe_load, chunk))
                 ok = [(r, img) for r, img in zip(chunk, imgs) if img is not None]
-                skipped += [r.name for r, img in zip(chunk, imgs) if img is None]
+                new_skipped += [r for r, img in zip(chunk, imgs) if img is None]
                 if ok:
-                    vecs.append(self.embedder.embed([img for _, img in ok]))
-                    kept += [r for r, _ in ok]
-                done = start + len(chunk)
-                progress(0.03 + 0.95 * done / total, f"사진 모양 계산 중 (대표 사진 {done}/{len(refs)})")
+                    new_vecs.append(self.embedder.embed([img for _, img in ok]))
+                    new_refs += [r for r, _ in ok]
+                done += len(chunk)
+                processed += len(chunk)
+                if n % CHECKPOINT_EVERY == 0:
+                    flush()
+                progress(0.03 + 0.95 * done / max(total, 1), f"{label} 사진 모양 계산 중 (대표 사진 {done}/{total})")
+        flush()
         vectors = np.concatenate(vecs) if vecs else np.zeros((0, 1), "float32")
         idx = CityIndex(kept, vectors, self.embedder.name)
         idx.save(city, self.root)
+        shutil.rmtree(self._partial_dir(city), ignore_errors=True)   # 다 만들었으면 중간 조각은 지운다
         self._indexes[city] = idx
         progress(1.0, f"준비 완료 ({len(kept)}곳)")
         return idx, skipped
@@ -359,7 +464,7 @@ def _interleave(groups: list[list[RefPlace]]) -> list[list[RefPlace]]:
 
 
 def to_candidates(matches: list[tuple[RefPlace, float]],
-                  min_similarity: float = MATCH_MIN_SIMILARITY) -> list[PlaceCandidate]:
+                  min_similarity: float = MATCH_MIN_SIMILARITY, scope: str = "") -> list[PlaceCandidate]:
     """유사도 결과 → 위치 후보. 1위가 기준보다 낮으면 아무 후보도 보여주지 않는다."""
     if not matches or matches[0][1] < min_similarity:
         return []
@@ -369,7 +474,7 @@ def to_candidates(matches: list[tuple[RefPlace, float]],
             continue
         out.append(PlaceCandidate(
             name=ref.name, coord=ref.coord, address=ref.address, category="관광지" if ref.content_type == "12" else "문화시설",
-            score=round(sim * 100, 1), basis="image", basis_text=f"비슷한 관광지 사진 · 유사도 {sim * 100:.0f}%",
+            score=round(sim * 100, 1), basis="image", basis_text=f"비슷한 {scope + ' ' if scope else ''}관광지 사진 · 유사도 {sim * 100:.0f}%",
             place_id=f"tour:{ref.content_id}", image_url=ref.image_url, image_license=ref.license,
         ))
     return out

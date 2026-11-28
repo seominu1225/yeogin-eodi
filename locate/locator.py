@@ -32,8 +32,9 @@ from core.config import (
 )
 from core.errors import ApiError
 from core.models import Coord, LocatedPhoto, OcrText, PhotoInput, Place, PlaceCandidate, SearchHit, TripArea
-from locate.image_match import (MATCH_CONFIRM_SIMILARITY, MSG_INDEX_NOT_READY, MSG_LOW_SIMILARITY, MSG_NEED_CITY,
-                                to_candidates)
+from locate.image_match import (MATCH_CONFIRM_SIMILARITY, MATCH_MIN_SIMILARITY, MSG_INDEX_NOT_READY,
+                                MSG_LOW_SIMILARITY, MSG_NEED_CITY_OR_NATION, NATION, NATION_CONFIRM_SIMILARITY,
+                                NATION_MIN_SIMILARITY, to_candidates)
 from locate.ocr import OcrEngine, merge_sign_lines, run_ocr
 from locate.place_search import PlaceSearcher
 
@@ -48,7 +49,8 @@ GPS_CATEGORIES = [KAKAO_CAT_TOURIST, KAKAO_CAT_CULTURE, KAKAO_CAT_STAY, KAKAO_CA
 # 지역 힌트의 행정 단계(1=시·도, 2=시·군·구, 3=읍·면·동) → 검색 반경(km)
 REGION_RADIUS_KM = {1: 20, 2: 10, 3: 3}
 # OCR 글자 종류별 가중치 (인스타 위치 태그가 가장 믿을 만하다)
-OCR_KIND_WEIGHT = {"insta_location": 1.0, "sign": 0.95, "hashtag": 0.85, "text": 0.8}
+OCR_KIND_WEIGHT = {"insta_location": 1.0, "insta_pin": 1.0, "sign": 0.95, "hashtag": 0.85, "caption_place": 0.85,
+                   "text": 0.8, "hashtag_generic": 0.6, "insta_user": 0.5}
 OCR_MAX_QUERIES = 5     # OCR 글자 중 검색해 볼 개수 (API 호출 절약)
 TOP_CANDIDATES = 3
 
@@ -345,8 +347,8 @@ class Locator:
         # 4. (확장) 이미지 유사도 — OCR까지 실패한 사진만 (15장)
         image_cands: list[PlaceCandidate] = []
         if confirmed is None and not result.candidates and image is not None and self.image_matcher is not None:
-            image_cands = self._from_image(image, result)
-            if image_cands and image_cands[0].score >= MATCH_CONFIRM_SIMILARITY * 100:
+            image_cands, confirm_at = self._from_image(image, result)
+            if image_cands and image_cands[0].score >= confirm_at * 100:
                 confirmed = image_cands[0]
 
         # 후보 목록 정리 ("위치가 달라요"에서 고를 수 있게 모든 경로의 후보를 모은다)
@@ -375,24 +377,35 @@ class Locator:
         return result
 
     # ---------- 4. (확장) 이미지 유사도 ----------
-    def _from_image(self, image: Image.Image, result: LocatedPhoto) -> list[PlaceCandidate]:
-        """도시의 관광지 대표 사진 중 가장 비슷한 곳. 기준보다 낮으면 후보 없이 '직접 입력' 안내."""
-        city = self.area.city
-        if not city or city not in CITIES:
-            result.warnings.append(MSG_NEED_CITY)
-            return []
-        if self.image_matcher.index_for(city) is None:
-            result.warnings.append(MSG_INDEX_NOT_READY)
-            return []
+    def _from_image(self, image: Image.Image, result: LocatedPhoto) -> tuple[list[PlaceCandidate], float]:
+        """관광지 대표 사진 중 가장 비슷한 곳. (후보, 확정 기준값).
+
+        - 도시를 골랐고 그 도시 정답지가 있으면 그 안에서 먼저 비교한다 (비교 대상이 적어 더 정확하다)
+        - 도시에서 못 찾았거나 도시를 고르지 않았으면 전국 정답지로 비교한다 (정말 모르는 장소)
+        - 기준보다 낮으면 후보 없이 '직접 입력' 안내
+        """
+        city = self.area.city if self.area.city in CITIES else None
+        city_idx = self.image_matcher.index_for(city) if city else None
+        nation_idx = self.image_matcher.index_for(NATION)
+        if city_idx is None and nation_idx is None:
+            result.warnings.append(MSG_INDEX_NOT_READY if city else MSG_NEED_CITY_OR_NATION)
+            return [], 1.0
         self.progress("사진 모양을 관광지 사진과 비교하는 중")
         try:
-            cands = to_candidates(self.image_matcher.match(image, city))
+            if city_idx is not None:
+                cands = to_candidates(self.image_matcher.match(image, city), MATCH_MIN_SIMILARITY, city)
+                if cands:
+                    return cands, MATCH_CONFIRM_SIMILARITY
+            if nation_idx is not None:
+                self.progress("전국 관광지 사진과 비교하는 중")
+                cands = to_candidates(self.image_matcher.match(image, NATION), NATION_MIN_SIMILARITY, "전국")
+                if cands:
+                    return cands, NATION_CONFIRM_SIMILARITY
         except Exception:  # 모델 문제 등이 있어도 위치 찾기는 계속
             result.warnings.append("사진 모양 비교 중 문제가 생겨 이 단계를 건너뛰었어요")
-            return []
-        if not cands:
-            result.warnings.append(MSG_LOW_SIMILARITY)
-        return cands
+            return [], 1.0
+        result.warnings.append(MSG_LOW_SIMILARITY)
+        return [], 1.0
 
     # ---------- 5. 직접 지정 ----------
     def search_manual(self, query: str) -> list[PlaceCandidate]:

@@ -46,6 +46,8 @@ class TourApiClient:
         self.cache = cache or DiskCache()
         self.timeout = timeout
         self.last_total: Optional[int] = None  # 마지막 조회의 전체 건수 (totalCount)
+        self.calls_made = 0                     # 실제로 API를 부른 횟수 (캐시에서 읽은 것은 빼고)
+        self.max_calls: Optional[int] = None    # 이번 실행에서 부를 수 있는 최대 횟수 (전국 정답지를 며칠에 나눠 만들 때)
 
     def location_based_all(self, center: Coord, radius_m: int, content_type: str, page_size: int = 100,
                            max_pages: int = 50) -> list[dict]:
@@ -73,6 +75,9 @@ class TourApiClient:
             raise ApiError("offline", self.API_NAME)
         if not self.service_key:
             raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
+        if self.max_calls is not None and self.calls_made >= self.max_calls:
+            raise ApiError("quota", self.API_NAME, f"이번 실행 호출 한도 {self.max_calls}회")
+        self.calls_made += 1
         try:
             res = requests.get(f"{TOUR_API_BASE}/{op}", params={"serviceKey": self.service_key, **params},
                                timeout=self.timeout)
@@ -90,17 +95,17 @@ class TourApiClient:
             params["lDongRegnCd"] = regn_code
         return self._get_items("ldongCode2", params)
 
-    def area_based_all(self, regn_code: str, signgu_code: Optional[str], content_type: str,
+    def area_based_all(self, regn_code: Optional[str], signgu_code: Optional[str], content_type: str,
                        page_size: int = 100, max_pages: int = 50) -> list[dict]:
         """지역(법정동 코드) 안의 대표 사진이 있는 항목 전부 (arrange=O: 사진 있는 것만, 제목순). 이미지 인덱스용."""
         return self.area_list(regn_code, signgu_code, content_type, photo_only=True,
                               page_size=page_size, max_pages=max_pages)
 
-    def area_list(self, regn_code: str, signgu_code: Optional[str], content_type: str, photo_only: bool = False,
+    def area_list(self, regn_code: Optional[str], signgu_code: Optional[str], content_type: str, photo_only: bool = False,
                   page_size: int = 100, max_pages: int = 30, cache_only: bool = False) -> Optional[list[dict]]:
         """지역(법정동 코드) 안의 항목을 페이지를 넘기며 전부 받는다. 페이지마다 디스크 캐시.
 
-        photo_only=True면 대표 사진이 있는 것만(arrange=O), 아니면 전부(arrange=A, 제목순).
+        regn_code가 None이면 전국. photo_only=True면 대표 사진이 있는 것만(arrange=O), 아니면 전부(arrange=A, 제목순).
         cache_only=True면 API를 부르지 않고, 모든 페이지가 캐시에 있을 때만 목록을, 아니면 None을 돌려준다.
         """
         out: list[dict] = []
@@ -108,6 +113,8 @@ class TourApiClient:
             params = {"MobileOS": "ETC", "MobileApp": TOUR_APP_NAME, "_type": "json", "contentTypeId": content_type,
                       "lDongRegnCd": regn_code, "arrange": "O" if photo_only else "A",
                       "numOfRows": page_size, "pageNo": page}
+            if not regn_code:
+                del params["lDongRegnCd"]          # 전국
             if signgu_code:
                 params["lDongSignguCd"] = signgu_code
             if cache_only:

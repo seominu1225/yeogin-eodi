@@ -10,6 +10,7 @@ from locate.image_match import (MSG_INDEX_NOT_READY, MSG_LOW_SIMILARITY, MSG_NEE
                                 RefPlace, kogl_text, ref_from_tour_item, to_candidates)
 from locate.locator import MSG_NOT_FOUND, Locator
 from tests.fakes import FakeOcr, FakeSearcher
+from locate.image_match import NATION, BuildPaused
 
 RED, BLUE, GREEN = (220, 30, 30), (30, 30, 220), (30, 200, 30)
 
@@ -47,17 +48,20 @@ class FakeTour:
             "14": [tour_item("3", "국립중앙박물관", "blue", ctype="14", lic="Type1"),
                    tour_item("4", "끊긴 링크", "broken", ctype="14")],
         }
+        self.nation_extra = {"12": [tour_item("9", "해운대", "green")]}   # 서울 밖 (전국 정답지에만)
 
     def ldong_codes(self, regn=None):
         return [{"code": "11", "name": "서울특별시"}] if regn is None else []
 
     def area_based_all(self, regn, signgu, content_type, page_size=100):
         self.calls.append((content_type, page_size))
+        if regn is None:                                             # 전국
+            return self.items.get(content_type, []) + self.nation_extra.get(content_type, [])
         return self.items.get(content_type, []) if regn == "11" else []
 
 
 def loader(url):
-    colors = {"red": RED, "blue": BLUE}
+    colors = {"red": RED, "blue": BLUE, "green": GREEN}
     for key, rgb in colors.items():
         if url.endswith(f"/{key}.jpg"):
             return color_img(rgb)
@@ -153,16 +157,16 @@ def test_locator_uses_image_when_ocr_fails(matcher):
 def test_locator_low_similarity_shows_no_candidates(matcher):
     matcher.build_index("서울")
     loc = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=matcher)
-    r = loc.locate(photo(), color_img(GREEN))                        # 비슷한 사진 없음
+    r = loc.locate(photo(), color_img((200, 200, 30)))               # 비슷한 사진 없음 (노랑)
     assert r.place is None and r.candidates == []
     assert MSG_LOW_SIMILARITY in r.warnings and MSG_NOT_FOUND in r.warnings
 
 
-def test_locator_without_city_skips_with_notice(matcher):
+def test_locator_without_city_and_no_nation_index_skips_with_notice(matcher):
     matcher.build_index("서울")
     emb = matcher.embedder
     r = Locator(FakeSearcher(), FakeOcr([]), TripArea(), image_matcher=matcher).locate(photo(), color_img(RED))
-    assert r.place is None and MSG_NEED_CITY in r.warnings
+    assert r.place is None and im.MSG_NEED_CITY_OR_NATION in r.warnings
     assert emb.calls == 1                                            # 인덱스 만들 때 1번뿐, 사진 비교는 안 함
 
 
@@ -243,3 +247,66 @@ def test_similarity_bands(sims, confirmed, n_cands):
     assert len(r.candidates) == n_cands
     if n_cands == 0:
         assert MSG_LOW_SIMILARITY in r.warnings
+
+
+# --- 전국 정답지 ----------------------------------------------------------------
+
+def test_nation_index_used_when_no_city(matcher):
+    idx, _ = matcher.build_index(NATION)
+    assert {r.name for r in idx.refs} == {"경복궁", "국립중앙박물관", "해운대"}
+    r = Locator(FakeSearcher(), FakeOcr([]), TripArea(), image_matcher=matcher).locate(photo(), color_img(GREEN))
+    assert r.place is not None and r.place.name == "해운대" and r.place.basis == "image"
+    assert "전국" in r.place.basis_text
+
+
+def test_city_first_then_nation_fallback(matcher):
+    matcher.build_index("서울")
+    matcher.build_index(NATION)
+    loc = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=matcher)
+    r = loc.locate(photo(), color_img(RED))                          # 서울 안에서 먼저 찾는다
+    assert r.place.name == "경복궁" and "서울" in r.place.basis_text
+    r = loc.locate(photo(), color_img(GREEN))                        # 서울에 없으면 전국에서
+    assert r.place.name == "해운대" and "전국" in r.place.basis_text
+
+
+def test_nation_build_resumes_without_recomputing(tmp_path):
+    tour = FakeTour()
+    tour.items["12"] = [tour_item(f"r{i}", f"곳{i}", "red") for i in range(20)]
+    emb = ColorEmbedder()
+    seen = []
+    orig = emb.embed
+    emb.embed = lambda imgs: (seen.append(len(imgs)), orig(imgs))[1]
+    m = ImageMatcher(emb, tour, root=tmp_path, image_loader=loader)
+    with pytest.raises(BuildPaused) as e:
+        m.build_index(NATION, batch=4, max_photos=8)                 # 오늘은 8장까지만
+    assert e.value.done == 8 and m.partial_status(NATION) == (8, e.value.total)
+    assert m.index_for(NATION) is None                               # 다 만들기 전에는 쓰지 않는다
+    first = sum(seen)
+    m2 = ImageMatcher(emb, tour, root=tmp_path, image_loader=loader)
+    idx, skipped = m2.build_index(NATION, batch=4)                   # 다음 날: 이어서
+    assert len(idx) == e.value.total - len(skipped)
+    assert sum(seen) - first == e.value.total - 8                    # 끝낸 8장은 다시 받거나 계산하지 않는다
+    assert m2.partial_status(NATION) is None                         # 중간 조각은 정리됨
+    assert len({r.content_id for r in idx.refs}) == len(idx)
+
+
+def test_small_images_option_uses_firstimage2(tmp_path):
+    item = tour_item("1", "경복궁", "red")
+    item["firstimage2"] = "http://tong.visitkorea.or.kr/blue.jpg"
+    ref = ref_from_tour_item(item)
+    assert ref.thumb_url == "https://tong.visitkorea.or.kr/blue.jpg"
+    asked = []
+    m = ImageMatcher(ColorEmbedder(), FakeTour(), root=tmp_path, small_images=True,
+                     image_loader=lambda u: (asked.append(u), loader(u))[1])
+    m._safe_load(ref)
+    assert asked == ["https://tong.visitkorea.or.kr/blue.jpg"]
+
+
+def test_old_index_without_thumb_field_still_loads(tmp_path):
+    import json as _json
+    d = tmp_path / "서울"
+    d.mkdir()
+    np.save(d / "vectors.npy", np.eye(1, 3, dtype="float32"))
+    (d / "refs.json").write_text(_json.dumps({"model": "fake-color", "refs": [
+        {"content_id": "1", "name": "a", "lat": 1, "lng": 2, "address": "", "image_url": "u"}]}), encoding="utf-8")
+    assert len(CityIndex.load("서울", tmp_path, "fake-color")) == 1
