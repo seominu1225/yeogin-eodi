@@ -25,7 +25,7 @@
 | 사진 올리기 | 위치 결과 |
 | --- | --- |
 | <img src="docs/images/screenshots/upload.png" width="420"> | <img src="docs/images/screenshots/location.png" width="420"> |
-| 여러 장 업로드, 이어서 추가, 같은 사진 중복 확인, 사진마다 장소 이름·메모 입력 | 근거 배지(직접 입력 / GPS / OCR / 직접 지정), 읽은 글자 표시, "위치가 달라요"로 후보 선택·직접 검색 |
+| 여러 장 업로드, **캡처 이미지 Ctrl+V 붙여넣기**, 이어서 추가, 같은 사진 중복 확인, 사진마다 장소 이름·메모 입력 | 근거 배지(직접 입력 / GPS / OCR / 직접 지정), 읽은 글자 표시, "위치가 달라요"로 후보 선택·직접 검색 |
 | **주변 정보** | **장소 목록** |
 | <img src="docs/images/screenshots/nearby.png" width="420"> | <img src="docs/images/screenshots/places.png" width="420"> |
 | 볼거리·놀거리·먹을거리·잘 곳, 반경 조절, 가까운 순, "내 장소에 추가" | 위·아래 버튼·순서 번호로 순서 변경, 지도에 번호 마커와 순서 점선 |
@@ -35,7 +35,7 @@
 
 ## 4. 사용 흐름
 1. **사이드바**에서 여행 도시(선택)와 보고 싶은 이동수단을 고릅니다.
-2. **사진 올리기**: 사진을 올리고, 아는 정보가 있으면 "정보 입력"에 적은 뒤 **여기가 어딘지 찾기**를 누릅니다.
+2. **사진 올리기**: 사진을 올리거나 캡처한 이미지를 **Ctrl+V**로 붙여넣고, 아는 정보가 있으면 "정보 입력"에 적은 뒤 **여기가 어딘지 찾기**를 누릅니다.
 3. **위치 결과**: 찾은 장소와 근거를 확인합니다. 틀리면 **위치가 달라요**로 고칩니다.
 4. **주변 정보**: 카테고리별 주변 장소를 보고 마음에 들면 **내 장소에 추가**합니다.
 5. **장소 목록**: 갈 순서를 정합니다. (자동 최적화는 하지 않습니다 — 순서는 내가 정해요)
@@ -142,6 +142,7 @@ streamlit run app.py
 app.py                     # Streamlit 화면 (화면 구성만)
 core/    models.py         # 공용 데이터 구조
          trip.py           # 화면 상태(TripState): 이어서 추가, 삭제, 순서 변경
+         intake.py         # 사진 받기: 파일 올리기·붙여넣기 공통 (중복 확인, 10장 제한)
          cache.py          # API 응답 디스크 캐시
          config.py         # .env 읽기, API 코드값, 도시 목록
          errors.py         # API 오류 종류 → 알기 쉬운 문장
@@ -155,6 +156,7 @@ travel/  travel.py         # TravelProvider: 카카오모빌리티·ODsay·추�
 view/    map_view.py       # Folium 지도
          style.py          # 카드·배지·칩 CSS (라이트·다크 변수)
          export.py         # HTML 내보내기
+         paste_box.py      # 클립보드 붙여넣기 컴포넌트 (Ctrl+V / 버튼)
 scripts/build_demo.py      # 데모 데이터 만들기
 experiments/ocr_compare/   # OCR 엔진 비교 실험
 demo/                      # 데모 사진·미리 분석한 결과

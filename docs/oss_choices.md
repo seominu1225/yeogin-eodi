@@ -85,9 +85,29 @@
 | --- | --- | --- |
 | `st.tabs(key=..., on_change="rerun", bind="query-params")` (Streamlit 1.67) | 사이드바 라디오로 페이지 흉내 | "주변 둘러보기" 버튼으로 탭을 코드에서 바꿀 수 있고, 열린 탭만 그려 빠르다. 주소에 탭이 남아 새로고침해도 그대로다. (설치된 버전의 docstring으로 확인) |
 | `st.pills` | 라디오 버튼 | 콘티의 칩 모양과 같다. 선택된 칩 색은 CSS로 남색 처리 |
-| `[theme.light]` / `[theme.dark]` (config.toml) | 라이트만 | 설치된 버전이 라이트·다크 구분 설정을 지원 (`streamlit config show`로 확인). `st.context.theme.type`으로 현재 테마를 알아내 CSS 변수와 로고를 바꾼다 |
+| `[theme.light]` / `[theme.dark]` (config.toml) | 라이트만 | 설치된 버전이 라이트·다크 구분 설정을 지원 (`streamlit config show`로 확인). 현재 테마는 `st.context.theme.type`이 첫 화면·테마 변경 직후에 틀릴 수 있어(공식 문서, GitHub #11920) 브라우저에서 배경 밝기를 재는 작은 스크립트(`st.html(..., unsafe_allow_javascript=True)`)로 알아내 CSS 변수와 로고를 바꾼다 |
 | 다크 지도: OpenStreetMap 타일 + CSS 색 반전 필터 | CartoDB dark_matter, Stadia | folium 1.0에서 CartoDB 타일이 **API 키를 요구**한다는 경고가 나옴(xyzservices 정보 확인). 키 없이 쓰려고 타일 층에만 `filter: invert()`를 걸었다. 마커·점선 색은 그대로 |
 | Pretendard 글꼴 (config.toml theme.font) | CSS로 전체 글꼴 덮어쓰기 | CSS로 덮어쓰면 Streamlit 아이콘 글꼴까지 바뀌어 "upload" 같은 글자가 보이는 문제가 있었다 |
+
+## 클립보드 붙여넣기 (Ctrl+V / 붙여넣기 버튼) — 2026-11-28
+캡처하거나 복사한 이미지를 파일로 저장하지 않고 바로 올리기 위한 기능.
+
+1. **설치된 Streamlit 1.67의 `st.file_uploader`는 붙여넣기를 지원하지 않는다.** 공식 문서
+   (docs.streamlit.io, st.file_uploader, v1.67.0)에 paste·clipboard·Ctrl+V 언급이 없고, 설치된 패키지의
+   docstring과 프런트엔드 코드에도 파일 업로더의 붙여넣기 처리가 없다 (붙여넣기 처리는 `st.chat_input` 등에만 있음).
+2. 그래서 아래 후보를 비교했다.
+
+| 선택 | 대안 | 고른 이유 |
+| --- | --- | --- |
+| **`st.components.v2.component`로 만든 작은 붙여넣기 컴포넌트** (`view/paste_box.py`, HTML·CSS·JS 몇 줄) | `streamlit-paste-button` 0.1.2 (MIT) | streamlit-paste-button은 **버튼만** 있고 Ctrl+V 키 입력은 처리하지 않으며, 2024-01 이후 갱신이 없다. 요구사항(Ctrl+V + 버튼, 어느 탭에서나)을 채우려면 결국 직접 JS가 필요했다. components.v2는 Streamlit 공식 API(1.67 문서 확인)라 **추가 설치·빌드 없이** 인라인 JS로 만들 수 있고, `setTriggerValue`로 이미지를 Python에 보낸다. 컴포넌트가 iframe이 아니라 앱 화면에 바로 붙어 `document`의 paste 이벤트를 들을 수 있다 |
+| | `streamlit-js-eval` 등 JS 실행 패키지 | 결과를 돌려받는 방식이 폴링 위주라 붙여넣기 같은 이벤트에 맞지 않고 의존성만 늘어난다 |
+| | `st.chat_input(accept_file=True)` | 붙여넣기는 되지만 채팅 입력창 모양이라 화면 콘티와 맞지 않는다 |
+
+- 동작: 사이드바의 컴포넌트가 화면 전체의 Ctrl+V를 듣는다(어느 탭에서나). 클립보드에 **이미지 파일이 있을 때만** 가져오고,
+  글자 붙여넣기(입력 칸)는 그대로 둔다. 버튼은 브라우저 Clipboard API(`navigator.clipboard.read`, 보안 연결·localhost에서 동작, 권한 질문이 뜰 수 있음)로 읽는다.
+- 이미지는 data URL(base64)로 보내고 `core/intake.py`가 파일 올리기와 **같은 함수**로 '내 사진 목록'에 넣는다(중복 확인, 10장 제한, 손상 파일 건너뛰기).
+- 캡처 이미지에는 EXIF(GPS)가 없으므로 OCR·직접 입력으로 찾고, 화면에 "붙여넣은 이미지는 위치 정보(GPS)가 없어요"를 안내한다.
+- 보안: 컴포넌트 코드는 우리가 쓴 고정 문자열만 넣는다(사용자 입력을 HTML/JS로 넣지 않음 — 공식 문서 경고 준수).
 
 ## 개발용 도구 (requirements.txt에는 넣지 않음)
 | 선택 | 용도 |
