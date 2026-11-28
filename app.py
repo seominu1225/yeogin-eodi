@@ -31,7 +31,7 @@ from travel.travel import EstimateProvider, KakaoCarProvider, OdsayTransitProvid
 from view import map_view
 from view.paste_box import paste_box
 from view.export import build_html, format_minutes, leg_detail
-from view.style import (BASIS_TEXT, HARD_PHOTO_HELP_HTML, INSTA_TIP_HTML, THEME_JS, badge, css, esc, josa_ieyo,
+from view.style import (BASIS_TEXT, HARD_PHOTO_HELP_HTML, INSTA_TIP_HTML, THEME_JS, badge, css, esc, josa, josa_ieyo,
                         logo_html, note, num_badge, title)
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
@@ -275,7 +275,7 @@ def delete_photo(photo_id: str) -> None:
     trip().remove_photo(photo_id)
     if st.session_state.get("sel_photo") == photo_id:
         st.session_state["sel_photo"] = None
-    flash(f"사진 {num}을(를) 지웠어요.", "info")
+    flash(f"{josa(f'사진 {num}', '을를')} 지웠어요.", "info")
 
 
 def choose_candidate(photo_id: str, cand) -> None:
@@ -283,12 +283,12 @@ def choose_candidate(photo_id: str, cand) -> None:
     st.session_state["fix_open"][photo_id] = False
     st.session_state["manual_results"].pop(photo_id, None)
     if place:
-        flash(f"위치를 '{place.name}'(으)로 정했어요.", "success")
+        flash("위치를 " + josa(f"'{place.name}'", "으로") + " 정했어요.", "success")
 
 
 def add_recommended(place: Place) -> None:
     if trip().add_recommended(place):
-        flash(f"'{place.name}'을(를) 내 장소 목록 끝에 추가했어요.", "success")
+        flash(josa(f"'{place.name}'", "을를") + " 내 장소 목록 끝에 추가했어요.", "success")
 
 
 def merge_places(keep_id: str, drop_id: str) -> None:
@@ -409,6 +409,8 @@ def header(tab: str) -> None:
         if lp.place:
             main = f"여기는 {josa_ieyo(lp.place.name)}"
             sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
+        elif lp.candidates:  # 후보는 있지만 확정하지 못함 — '못 찾았다'고 하면 아래 후보 목록과 어긋난다
+            main, sub = "어디인지 확실하지 않아요", "아래 후보 중 맞는 곳을 고르거나 직접 검색해 주세요"
         else:
             main, sub = "이 사진은 위치를 찾지 못했어요", "아래에서 직접 검색해 위치를 정할 수 있어요"
     elif tab == "주변 정보" and t.places:
@@ -511,7 +513,7 @@ def photo_tile(photo: PhotoInput, number: int) -> None:
                     if changed and lp is not None:
                         # 장소 정보를 바꾸면 그 사진만 다시 분석한다
                         t.located.pop(photo.photo_id, None)
-                        st.session_state["flash"].append(("info", f"사진 {number}을(를) 다시 분석할게요. '여기가 어딘지 찾기'를 눌러 주세요."))
+                        st.session_state["flash"].append(("info", f"{josa(f'사진 {number}', '을를')} 다시 분석할게요. '여기가 어딘지 찾기'를 눌러 주세요."))
                     st.rerun()
         st.button("삭제", key=f"del_{photo.photo_id}", on_click=delete_photo, args=(photo.photo_id,),
                   width="stretch")
@@ -585,7 +587,7 @@ def result_card(lp) -> None:
                     f'<div class="ye-muted">{esc(place.address)}</div>', unsafe_allow_html=True)
         label, desc = BASIS_TEXT.get(place.basis, ("", ""))
         if place.basis == "ocr":
-            desc = f"사진 속 글자 '{place.basis_text}'를 읽어서 찾았어요"
+            desc = "사진 속 글자 " + josa(f"'{place.basis_text}'", "을를") + " 읽어서 찾았어요"
         elif place.basis == "user":
             desc = f"적어 주신 '{place.basis_text}'로 찾았어요"
         elif place.basis == "image":
@@ -652,7 +654,7 @@ def duplicate_question() -> None:
         if key in st.session_state["merge_ignored"]:
             continue
         with st.container(border=True, key=f"card-dup-{a.place_id}-{b.place_id}".replace(":", "_")):
-            st.markdown(f"사진 {t.photo_number(a.photo_id)}과 사진 {t.photo_number(b.photo_id)}이 "
+            st.markdown(f"{josa(f'사진 {t.photo_number(a.photo_id)}', '과와')} {josa(f'사진 {t.photo_number(b.photo_id)}', '이가')} "
                         f"같은 장소(**{esc(a.name)}**)로 나왔어요. 하나로 합칠까요?")
             c1, c2, _ = st.columns([1, 1, 3])
             c1.button("하나로 합치기", key=f"merge_{a.place_id}_{b.place_id}", on_click=merge_places,
@@ -761,7 +763,7 @@ def remove_place(place_id: str) -> None:
     p = trip().get_place(place_id)
     trip().remove_place(place_id)
     if p:
-        flash(f"'{p.name}'을(를) 장소 목록에서 뺐어요.", "info")
+        flash(josa(f"'{p.name}'", "을를") + " 장소 목록에서 뺐어요.", "info")
 
 
 def place_thumb(p: Place):

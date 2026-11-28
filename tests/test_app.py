@@ -77,6 +77,18 @@ def test_location_tab_shows_result_and_not_found():
     assert any("위치를 찾지 못했어요" in m.value for m in at.markdown)
 
 
+def test_location_title_when_only_candidates():
+    """후보만 있고 확정하지 못한 사진은 '못 찾았어요'가 아니라 '확실하지 않아요'라고 한다."""
+    t = sample_trip()
+    photo = t.photos[-1]
+    t.apply_located(LocatedPhoto(photo, None, [PlaceCandidate("N서울타워", Coord(37.55, 126.99), basis="user")]))
+    at = run_app("위치 결과", t)
+    at.session_state["sel_photo"] = photo.photo_id
+    at.run()
+    text = " ".join(m.value for m in at.markdown)
+    assert "확실하지 않아요" in text and "위치를 찾지 못했어요" not in text
+
+
 def test_add_recommended_place_goes_to_list():
     at = run_app("주변 정보", sample_trip())
     at.button(key="add_kakao:9").click().run()
