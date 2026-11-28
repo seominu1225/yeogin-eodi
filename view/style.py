@@ -207,11 +207,18 @@ _DIGIT_BATCHIM = {"0": True, "1": True, "2": False, "3": True, "4": False, "5": 
 
 
 def josa(word: str, pair: str) -> str:
-    """받침에 맞는 조사를 붙인다. pair: "을를", "이가", "과와" (받침 있을 때, 없을 때 순서).
+    """받침에 맞는 조사를 붙인다. pair: "을를", "이가", "과와" (받침 있을 때, 없을 때 순서) 또는 "으로".
     예: josa("광장시장", "을를") → 광장시장을, josa("사진 2", "이가") → 사진 2가.
     한글·숫자가 아니면(영어 이름 등) '을(를)'처럼 둘 다 적는다."""
     w = str(word).strip().rstrip("'\"’”)]」』 ")   # 따옴표·괄호 안의 마지막 글자로 판단
     last = w[-1:]
+    if pair == "으로":  # 받침이 없거나 ㄹ 받침이면 '로'
+        if "가" <= last <= "힣":
+            jong = (ord(last) - 0xAC00) % 28
+            return f"{word}{'으로' if jong not in (0, 8) else '로'}"
+        if last in _DIGIT_BATCHIM:
+            return f"{word}{'으로' if last in '036' else '로'}"
+        return f"{word}(으)로"
     if "가" <= last <= "힣":
         has = (ord(last) - 0xAC00) % 28 != 0
     elif last in _DIGIT_BATCHIM:

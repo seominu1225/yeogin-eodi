@@ -283,7 +283,7 @@ def choose_candidate(photo_id: str, cand) -> None:
     st.session_state["fix_open"][photo_id] = False
     st.session_state["manual_results"].pop(photo_id, None)
     if place:
-        flash(f"위치를 '{place.name}'(으)로 정했어요.", "success")
+        flash("위치를 " + josa(f"'{place.name}'", "으로") + " 정했어요.", "success")
 
 
 def add_recommended(place: Place) -> None:
