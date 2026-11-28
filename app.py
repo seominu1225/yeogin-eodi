@@ -409,6 +409,8 @@ def header(tab: str) -> None:
         if lp.place:
             main = f"여기는 {josa_ieyo(lp.place.name)}"
             sub = "사진 속 정보로 찾은 위치예요. 다르면 '위치가 달라요'로 고칠 수 있어요"
+        elif lp.candidates:  # 후보는 있지만 확정하지 못함 — '못 찾았다'고 하면 아래 후보 목록과 어긋난다
+            main, sub = "어디인지 확실하지 않아요", "아래 후보 중 맞는 곳을 고르거나 직접 검색해 주세요"
         else:
             main, sub = "이 사진은 위치를 찾지 못했어요", "아래에서 직접 검색해 위치를 정할 수 있어요"
     elif tab == "주변 정보" and t.places:
