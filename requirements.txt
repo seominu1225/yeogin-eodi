@@ -1,0 +1,21 @@
+# 웹 화면
+streamlit>=1.50  # 1.67.0에서 확인
+streamlit-folium>=0.22
+folium>=0.17
+
+# 사진 메타데이터
+Pillow>=10.0
+pillow-heif>=0.16
+
+# 글자 인식 (1주차 비교 실험 결과에 따라 변경 가능)
+easyocr>=1.7
+
+# 글자 유사도
+rapidfuzz>=3.0
+
+# API 호출, 환경변수
+requests>=2.31
+python-dotenv>=1.0
+
+# 테스트
+pytest>=8.0

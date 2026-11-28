@@ -1,0 +1,31 @@
+"""외부 API 오류를 종류별로 나눠 화면에 알기 쉬운 문장으로 보여주기 위한 예외."""
+from __future__ import annotations
+
+# 오류 종류 → 사용자에게 보여줄 문장 틀
+_MESSAGES = {
+    "no_key": "{api} 키가 .env에 없어요. 키를 넣거나 데모 모드로 체험해 보세요.",
+    "invalid_key": "{api} 키가 잘못되었어요. .env의 키를 확인하거나 데모 모드로 체험해 보세요.",
+    "quota": "{api} 오늘 사용량을 다 썼어요. 내일 다시 시도하거나 데모 모드를 써 보세요.",
+    "ip": "{api}에 이 컴퓨터의 IP가 등록되지 않았어요. 개발자 사이트에서 IP를 등록해 주세요.",
+    "network": "인터넷 연결을 확인해 주세요. ({api}에 연결하지 못했어요)",
+    "unknown": "{api} 요청 중 문제가 생겼어요.",
+}
+
+
+class ApiError(Exception):
+    """외부 API 호출 실패.
+
+    kind: "no_key" | "invalid_key" | "quota" | "ip" | "network" | "unknown"
+    api:  화면에 보여줄 API 이름 (예: "카카오 로컬")
+    """
+
+    def __init__(self, kind: str, api: str, detail: str = ""):
+        self.kind = kind
+        self.api = api
+        self.detail = detail
+        super().__init__(f"[{api}/{kind}] {detail}")
+
+    @property
+    def user_message(self) -> str:
+        """사용자에게 보여줄 한국어 문장."""
+        return _MESSAGES.get(self.kind, _MESSAGES["unknown"]).format(api=self.api)

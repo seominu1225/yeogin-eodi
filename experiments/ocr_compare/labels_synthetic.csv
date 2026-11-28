@@ -1,0 +1,5 @@
+file,type,expected_text,expected_place
+synthetic/syn_sign_01.png,sign,롯데월드몰,롯데월드몰
+synthetic/syn_sign_02.png,sign,LOTTE WORLD MALL,롯데월드몰
+synthetic/syn_sign_03.png,sign,감천문화마을,감천문화마을
+synthetic/syn_insta_01.png,insta,경복궁,경복궁

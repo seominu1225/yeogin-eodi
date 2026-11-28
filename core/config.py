@@ -1,0 +1,86 @@
+""".env 읽기와 공용 설정값.
+
+API 키는 .env 파일에만 두고, 코드에서는 get_key()로 읽는다.
+API 코드값(카테고리 코드 등)은 공식 문서에서 확인한 값만 상수로 둔다.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from core.models import Coord
+
+# 프로젝트 최상위 폴더 (이 파일의 부모의 부모)
+ROOT_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT_DIR / ".env")
+
+# 로컬 캐시 폴더 (.gitignore에 들어 있음)
+CACHE_DIR = ROOT_DIR / ".cache"
+DEMO_DIR = ROOT_DIR / "demo"
+ASSETS_DIR = ROOT_DIR / "assets"
+
+# .env 키 이름 → 화면에 보여줄 이름
+API_KEY_NAMES = {
+    "KAKAO_REST_API_KEY": "카카오 REST API 키",
+    "TOUR_API_KEY": "한국관광공사 TourAPI 인증키",
+    "ODSAY_API_KEY": "ODsay API 키",
+}
+
+
+def get_key(name: str) -> str:
+    """환경변수에서 API 키를 읽는다. 없으면 빈 문자열."""
+    return os.getenv(name, "").strip()
+
+
+# ---------------------------------------------------------------
+# 카카오 로컬 API (공식 문서: developers.kakao.com/docs/ko/local/dev-guide)
+# ---------------------------------------------------------------
+KAKAO_LOCAL_BASE = "https://dapi.kakao.com/v2/local"
+KAKAO_MAX_RADIUS_M = 20000   # 반경 검색 최대 20km
+KAKAO_MAX_SIZE = 15          # 한 페이지 최대 15건
+
+# 카테고리 그룹 코드 (공식 문서 표 그대로)
+KAKAO_CAT_TOURIST = "AT4"    # 관광명소
+KAKAO_CAT_CULTURE = "CT1"    # 문화시설
+KAKAO_CAT_FOOD = "FD6"       # 음식점
+KAKAO_CAT_CAFE = "CE7"       # 카페
+KAKAO_CAT_STAY = "AD5"       # 숙박
+
+# ---------------------------------------------------------------
+# 위치 찾기 설정
+# ---------------------------------------------------------------
+OCR_MAX_SIDE = 1600          # OCR 전에 사진 긴 변을 이 크기로 줄인다
+OCR_MIN_CONFIDENCE = 0.4     # 이보다 낮은 신뢰도의 글자는 버린다
+OCR_MIN_LENGTH = 2           # 2글자 미만은 버린다
+MATCH_CONFIRM_SCORE = 70     # 사용자 입력과 검색 결과 이름의 유사도가 이 이상이면 확정
+OCR_CONFIRM_SCORE = 60       # OCR 후보 점수가 이 이상이면 1순위를 확정
+GPS_SEARCH_RADIUS_M = 50     # GPS 좌표 주변 장소 검색 반경
+GPS_CONFLICT_KM = 5.0        # 사용자 입력과 GPS가 이만큼 다르면 경고
+GPS_SCOPE_RADIUS_KM = 2.0    # GPS가 있을 때 OCR 검색 범위
+
+# 여행 도시 목록: 이름 → (중심 좌표(시청 근처), 검색 반경 km)
+# 반경은 카카오 최대 20km 안에서 도시 크기에 맞춰 정했다.
+CITIES: dict[str, tuple[Coord, float]] = {
+    "서울": (Coord(37.5665, 126.9780), 20),
+    "부산": (Coord(35.1796, 129.0756), 20),
+    "인천": (Coord(37.4563, 126.7052), 20),
+    "대구": (Coord(35.8714, 128.6014), 15),
+    "대전": (Coord(36.3504, 127.3845), 15),
+    "광주": (Coord(35.1595, 126.8526), 15),
+    "울산": (Coord(35.5384, 129.3114), 20),
+    "세종": (Coord(36.4800, 127.2890), 15),
+    "수원": (Coord(37.2636, 127.0286), 10),
+    "춘천": (Coord(37.8813, 127.7298), 12),
+    "강릉": (Coord(37.7519, 128.8761), 15),
+    "속초": (Coord(38.2070, 128.5918), 10),
+    "전주": (Coord(35.8242, 127.1480), 10),
+    "여수": (Coord(34.7604, 127.6622), 15),
+    "경주": (Coord(35.8562, 129.2247), 15),
+    "포항": (Coord(36.0190, 129.3435), 15),
+    "통영": (Coord(34.8544, 128.4331), 12),
+    "제주": (Coord(33.4996, 126.5312), 20),
+    "서귀포": (Coord(33.2541, 126.5601), 20),
+}
+CITY_NONE = "선택 안 함"
