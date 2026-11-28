@@ -21,8 +21,8 @@ from core.serialize import load_trip
 from core.trip import TripState
 from locate.exif_reader import PhotoOpenError, open_image
 from core.errors import ApiError
-from locate.image_match import (MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS, MSG_NEED_CITY, ImageMatcher, OpenClipEmbedder,
-                                kogl_text)
+from locate.image_match import (MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS, MSG_NEED_CITY_OR_NATION, NATION, BuildPaused,
+                                ImageMatcher, OpenClipEmbedder, kogl_text)
 from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
@@ -31,7 +31,8 @@ from travel.travel import EstimateProvider, KakaoCarProvider, OdsayTransitProvid
 from view import map_view
 from view.paste_box import paste_box
 from view.export import build_html, format_minutes, leg_detail
-from view.style import BASIS_TEXT, THEME_JS, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
+from view.style import (BASIS_TEXT, HARD_PHOTO_HELP_HTML, INSTA_TIP_HTML, THEME_JS, badge, css, esc, josa_ieyo,
+                        logo_html, note, num_badge, title)
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
 
@@ -134,14 +135,17 @@ def build_image_index(city: str) -> None:
     try:
         idx, skipped = matcher.build_index(city, progress=lambda f, m: bar.progress(min(f, 1.0), text=m))
     except ApiError as e:
-        flash(e.user_message, "warning")
+        flash(e.user_message + " 받은 만큼은 저장돼 있어 다음에 이어서 만들어요.", "warning")
+        return
+    except BuildPaused as p:
+        flash(f"{p.done:,}/{p.total:,}장까지 만들었어요. 다음에 이어서 만들어요.", "info")
         return
     except Exception as e:  # 모델 다운로드 실패 등
         flash(f"사진 모양 찾기를 준비하지 못했어요: {e}", "warning")
         return
     finally:
         bar.empty()
-    msg = f"{city} 관광지 {len(idx)}곳의 사진 모양을 준비했어요. 글자가 없는 사진도 찾아볼 수 있어요."
+    msg = f"{city} 관광지 {len(idx):,}곳의 사진 모양을 준비했어요. 글자가 없는 사진도 찾아볼 수 있어요."
     if skipped:
         msg += f" (사진을 받지 못한 {len(skipped)}곳은 건너뛰었어요)"
     flash(msg, "success")
@@ -322,26 +326,45 @@ def stop_demo() -> None:
 # 사이드바
 # ---------------------------------------------------------------
 def image_match_panel() -> None:
-    """(확장) 사진 모양 찾기 상태와 준비 버튼. 무거운 작업이라 버튼을 눌렀을 때만 실행한다."""
+    """(확장) 사진 모양 찾기 상태와 준비 버튼. 무거운 작업이라 버튼을 눌렀을 때만 실행한다.
+    도시를 골랐으면 그 도시 정답지, 안 골랐으면 전국 정답지 (도시에서 못 찾으면 전국으로도 비교한다)."""
     matcher = get_image_matcher()
     if matcher is None:
         return
     city = trip_area().city
-    if not city:
-        st.caption("📷 " + MSG_NEED_CITY)
+    nation = matcher.index_for(NATION)
+    if city:
+        idx = matcher.index_for(city)
+        if idx is not None:
+            extra = " · 못 찾으면 전국에서도" if nation is not None else ""
+            st.caption(f"📷 사진 모양 찾기 준비됨 · {city} 관광지 {len(idx):,}곳{extra}")
+            return
+        with st.popover("📷 사진 모양 찾기 준비", width="stretch"):
+            st.markdown(f"**{city}** 관광지 대표 사진과 비교해 글자가 없는 사진의 위치도 찾아봐요.")
+            st.caption(f"처음 한 번만: 모델 내려받기 약 {MODEL_DOWNLOAD_MB}MB(이미 받았으면 생략) · "
+                       "관광지·문화시설 중 대표 사진이 있는 곳 전부(서울 약 1,300곳 · TourAPI 100건마다 1회 조회) · "
+                       "사진은 비교 계산에만 쓰고 저장하지 않아요 · 몇 분 걸려요")
+            st.caption(MSG_HARD_PHOTOS)
+            if st.button("준비 시작", type="primary", key=f"img_index_{city}"):
+                build_image_index(city)
+                st.rerun()
         return
-    idx = matcher.index_for(city)
-    if idx is not None:
-        st.caption(f"📷 사진 모양 찾기 준비됨 · {city} 관광지 {len(idx)}곳")
+    # 도시를 고르지 않았을 때: 전국 정답지
+    if nation is not None:
+        st.caption(f"📷 사진 모양 찾기 준비됨 · 전국 관광지 {len(nation):,}곳")
         return
-    with st.popover("📷 사진 모양 찾기 준비", width="stretch"):
-        st.markdown(f"**{city}** 관광지 대표 사진과 비교해 글자가 없는 사진의 위치도 찾아봐요.")
-        st.caption(f"처음 한 번만: 모델 내려받기 약 {MODEL_DOWNLOAD_MB}MB(이미 받았으면 생략) · "
-                   "관광지·문화시설 중 대표 사진이 있는 곳 전부(서울 약 1,300곳 · TourAPI 100건마다 1회 조회) · "
-                   "사진은 비교 계산에만 쓰고 저장하지 않아요 · 몇 분 걸려요")
+    status = matcher.partial_status(NATION)
+    label = (f"📷 전국 정답지 이어서 만들기 ({status[0]:,}/{status[1]:,})" if status
+             else "📷 전국 정답지 만들기")
+    st.caption("📷 " + MSG_NEED_CITY_OR_NATION)
+    with st.popover(label, width="stretch"):
+        st.markdown("**전국** 관광지·문화시설 대표 사진(약 1만 5천 곳)과 비교해, 도시를 모르는 사진도 찾아봐요.")
+        st.caption("오래 걸려요(수십 분). 중간에 멈추거나 창을 닫아도 다음에 **이어서** 만들어요. "
+                   "터미널에서 `python scripts/build_image_index.py`로 만드는 것을 권해요 (예상 호출 수·용량을 먼저 보여줘요). "
+                   "사진은 비교 계산에만 쓰고 저장하지 않아요.")
         st.caption(MSG_HARD_PHOTOS)
-        if st.button("준비 시작", type="primary", key=f"img_index_{city}"):
-            build_image_index(city)
+        if st.button("여기서 만들기", key="img_index_nation"):
+            build_image_index(NATION)
             st.rerun()
 
 
@@ -424,6 +447,7 @@ def tab_upload() -> None:
         # 붙여넣기 버튼 (Ctrl+V는 사이드바의 컴포넌트가 화면 전체에서 듣는다)
         with st.container(key="paste_main_box"):
             ingest_pasted(paste_box("paste_main", listen=False))
+        st.markdown(INSTA_TIP_HTML, unsafe_allow_html=True)
     with right:
         with st.container(border=True, key="card-howto"):
             st.markdown("**이렇게 알려드려요**")
@@ -448,6 +472,17 @@ def tab_upload() -> None:
             run_locate()
         if t.photos and pending == 0:
             st.caption("모든 사진을 분석했어요. 사진을 더 올리면 새 사진만 분석해요.")
+
+
+def retry_with_hint(photo: PhotoInput) -> None:
+    """위치를 못 찾은 사진: 아는 정보(장소·동네 이름)를 적으면 그 사진만 바로 다시 찾는다."""
+    with st.form(key=f"retry_{photo.photo_id}", border=False):
+        text = st.text_input("아는 장소·동네 이름", value=photo.hint.place_text, key=f"retry_text_{photo.photo_id}",
+                             placeholder="예: 성수동, 해운대, 카페 어니언")
+        if st.form_submit_button("이 정보로 다시 찾기", type="primary", width="stretch") and text.strip():
+            photo.hint.place_text = text.strip()
+            trip().located.pop(photo.photo_id, None)
+            run_locate()
 
 
 def photo_tile(photo: PhotoInput, number: int) -> None:
@@ -524,6 +559,10 @@ def tab_location(theme: str) -> None:
                         st.markdown(note(w, "warn"), unsafe_allow_html=True)
                 if lp.ocr_texts:
                     st.caption("사진에서 읽은 글자: " + ", ".join(lp.ocr_texts[:6]))
+                if not lp.candidates:
+                    # 왜 못 찾았는지와 할 수 있는 일을 친절하게 (8-7장)
+                    st.markdown(HARD_PHOTO_HELP_HTML, unsafe_allow_html=True)
+                    retry_with_hint(lp.photo)
                 fix_panel(pid)
     with right:
         focus = lp.place if lp.place else None
