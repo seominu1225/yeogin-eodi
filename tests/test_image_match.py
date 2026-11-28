@@ -215,3 +215,31 @@ def test_build_streams_in_batches(tmp_path):
     m = ImageMatcher(emb, tour, root=tmp_path, image_loader=loader)
     idx, _ = m.build_index("서울", batch=4)
     assert max(sizes) <= 4 and len(idx) == 11
+
+
+class StubMatcher:
+    """유사도를 정해 두고 돌려주는 가짜 매처 (기준값 구간 확인용)."""
+
+    def __init__(self, sims):
+        self.sims = sims
+
+    def index_for(self, city):
+        return object()
+
+    def match(self, image, city, k=3):
+        return [(RefPlace(str(i), f"후보{i}", 37.5, 127.0 + i / 100, "서울", f"https://x/{i}.jpg", "Type1", "12"), s)
+                for i, s in enumerate(self.sims)]
+
+
+@pytest.mark.parametrize("sims,confirmed,n_cands", [
+    ([0.90, 0.85], True, 2),    # 0.88 이상: 1위 확정 (나머지는 '위치가 달라요' 후보)
+    ([0.86, 0.85], False, 2),   # 0.84~0.88: 확정하지 않고 후보로만
+    ([0.83, 0.80], False, 0),   # 0.84 미만: 후보도 보여주지 않는다
+])
+def test_similarity_bands(sims, confirmed, n_cands):
+    r = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=StubMatcher(sims)).locate(
+        photo(), color_img(RED))
+    assert (r.place is not None) == confirmed
+    assert len(r.candidates) == n_cands
+    if n_cands == 0:
+        assert MSG_LOW_SIMILARITY in r.warnings
