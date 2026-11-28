@@ -35,3 +35,4 @@ models/
 .idea/
 .DS_Store
 Thumbs.db
+data/place_names/
