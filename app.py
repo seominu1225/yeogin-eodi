@@ -482,7 +482,9 @@ def retry_with_hint(photo: PhotoInput) -> None:
         if st.form_submit_button("이 정보로 다시 찾기", type="primary", width="stretch") and text.strip():
             photo.hint.place_text = text.strip()
             trip().located.pop(photo.photo_id, None)
-            run_locate()
+            # 이 탭의 위젯(사진 선택 칩 등)이 이미 만들어졌으므로, 다음 실행의 맨 앞에서 찾는다
+            st.session_state["locate_now"] = True
+            st.rerun()
 
 
 def photo_tile(photo: PhotoInput, number: int) -> None:
@@ -962,6 +964,8 @@ def main() -> None:
     with st.sidebar:
         st.html(THEME_JS, unsafe_allow_javascript=True)
     theme = "auto"
+    if st.session_state.pop("locate_now", False):   # '이 정보로 다시 찾기'를 눌렀을 때
+        run_locate()
     sidebar(theme)
     if is_demo():
         c1, c2 = st.columns([5, 1], vertical_alignment="center")
