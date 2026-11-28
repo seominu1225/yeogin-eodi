@@ -336,7 +336,14 @@ class Locator:
         ocr_cands: list[PlaceCandidate] = []
         if confirmed is None and not result.candidates:
             ocr_cands = self._from_ocr(texts, scope)
-            if ocr_cands and scope.kind == "nation":
+            wide = False
+            if scope.kind == "city" and texts and not (ocr_cands and ocr_cands[0].score >= OCR_CONFIRM_SCORE):
+                # 고른 도시 안에서 못 찾으면 전국에서도 찾아본다. 도시를 잘못 골랐거나 다른 도시 사진을 섞어 올린 경우
+                # (실제: 도시 '부산' + 간판 '광장시장' → 아무것도 안 나왔다). 찾으면 '선택한 도시와 다른 지역' 경고를 단다 (8-7장)
+                nation_cands = self._from_ocr(texts, NATIONWIDE)
+                if nation_cands and nation_cands[0].score >= OCR_CONFIRM_SCORE and                         (not ocr_cands or nation_cands[0].score > ocr_cands[0].score):
+                    ocr_cands, wide = _dedupe(nation_cands + ocr_cands)[:TOP_CANDIDATES], True
+            if ocr_cands and (scope.kind == "nation" or wide):
                 # 전국 검색에서 후보가 여러 지역에 흩어져 있으면 믿기 어렵다
                 if len({_region1(c.address) for c in ocr_cands}) > 1:
                     ocr_cands = [replace(c, score=round(c.score * 0.85, 1)) for c in ocr_cands]

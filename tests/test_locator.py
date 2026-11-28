@@ -117,6 +117,25 @@ def test_other_city_warning():
     assert loc.MSG_OTHER_CITY in r.warnings
 
 
+def test_ocr_outside_selected_city_searches_nationwide_with_warning():
+    # 도시는 '서울'인데 간판은 부산 감천문화마을 → 서울 반경 안에는 없다 → 전국에서 찾고 경고
+    s = FakeSearcher(keyword={"감천문화마을": [GAMCHEON]})
+    ocr = FakeOcr([RawOcr("감천문화마을", 0.9, (100, 100, 900, 300))])
+    r = Locator(s, ocr, area=TripArea(city="서울")).locate(photo(), IMG)
+    assert r.place is not None and r.place.name == "감천문화마을"
+    assert loc.MSG_OTHER_CITY in r.warnings
+    radii = [c[3] for c in s.calls if c[0] == "keyword"]
+    assert radii[0] and radii[-1] is None   # 도시 범위 먼저, 그다음 전국
+
+
+def test_ocr_inside_selected_city_does_not_search_nationwide():
+    s = FakeSearcher(keyword={"감천문화마을": [GAMCHEON]})
+    ocr = FakeOcr([RawOcr("감천문화마을", 0.9, (100, 100, 900, 300))])
+    r = Locator(s, ocr, area=TripArea(city="부산")).locate(photo(), IMG)
+    assert r.place.name == "감천문화마을" and loc.MSG_OTHER_CITY not in r.warnings
+    assert all(c[3] for c in s.calls if c[0] == "keyword")
+
+
 def test_not_found():
     r = Locator(FakeSearcher(), FakeOcr([])).locate(photo(), IMG)
     assert r.place is None and r.candidates == []
