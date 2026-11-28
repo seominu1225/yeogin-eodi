@@ -79,13 +79,14 @@
 2. **데모 사진 3장**을 `demo/photos/`에 넣기: 01_gyroswing.jpg, 02_lotteworldmall.jpg, 03_night_view.jpg
 3. **OCR 비교 실험 사진** (간판 10장, 인스타 캡처 10장)을 `experiments/ocr_compare/photos/`에 넣고 `labels.csv` 작성 (`labels.example.csv` 참고)
 4. PaddleOCR·Tesseract도 비교하려면 설치: `pip install paddleocr paddlepaddle`, `pip install pytesseract` + Tesseract 프로그램(한국어 데이터)
-5. GitHub CLI(gh)가 없어 PR은 직접 만들어야 함 (아래 참고). 설치하면 `gh auth login` 후 Claude가 PR까지 만든다
+5. ~~GitHub CLI 설치~~ → 완료 (2026-11-29, PR #1~#5 병합)
 6. README의 팀원 이름 입력, CLAUDE.md의 최종 마감일 입력
 7. 키와 데모 사진이 준비되면 `python scripts/build_demo.py` 실행 (Claude에게 맡기면 예상 호출 수를 알리고 확인받은 뒤 실행)
 
-## PR 대기 중인 브랜치
-- `feature/m1-locate` → main (푸시 완료 후 GitHub에서 "Compare & pull request")
-- `feature/m2-ui` → main (M1 브랜치 위에서 작업했으므로 M1 PR을 먼저 병합)
-- `feature/m3-travel` → main (M2 다음에 병합)
-- `feature/m4-polish` → main (M3 다음에 병합)
-- 브랜치가 M1 → M2 → M3 → M4 순서로 이어져 있으므로, `feature/m4-polish` 하나만 main에 PR로 병합해도 모두 들어간다
+## PR 병합 기록 (2026-11-29, 모두 merge commit으로 개별 커밋 유지)
+- #1 `feature/m1-locate` — M1 뼈대와 위치 찾기
+- #2 `feature/m2-ui` — M2 화면 뼈대·주변 추천·지도
+- #3 `feature/m3-travel` — M3 장소 목록·이동 정보·내보내기
+- #4 `feature/m4-design` — M4 디자인·README·붙여넣기 (`feature/m4-polish`에서 확장 기능 전까지)
+- #5 `feature/image-match` — 확장: 사진 모양 찾기(전국 정답지)·주변 추천 개선·인스타 보강 (`feature/m4-polish` 끝까지)
+- 앞으로는 main에서 새 `feature/…` 브랜치를 만들어 작업한다
