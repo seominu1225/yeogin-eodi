@@ -106,6 +106,10 @@ INSTA_UI_PATTERNS = [
     re.compile(r"모두\s*보기$"),             # "댓글 12개 모두 보기" (OCR이 '덧글'로 읽기도 한다)
     re.compile(r"^(댓글|덧글)\s*[\d,]+\s*개"),
 ]
+# 사진 저작권 표시(워터마크) — 장소 이름이 아니다. 관광공사·구석구석 사진 오른쪽 아래에 "한국관광공사"가 찍혀 있어
+# 실제로 '한국관광공사 서울센터'로 잘못 찾은 일이 있었다 (2026-11-29, 부산 정관온천 사진)
+WATERMARK_WORDS = ("한국관광공사", "koreatourismorganization", "visitkorea", "대한민국구석구석", "ⓒ", "©", "copyright")
+
 # 장소 이름 끝에 잘 붙는 말 (본문·해시태그에서 장소 이름 후보를 고를 때)
 PLACE_SUFFIXES = (
     "궁", "타워", "공원", "해수욕장", "해변", "박물관", "미술관", "전시관", "기념관", "시장", "거리", "마을", "골목",
@@ -259,6 +263,8 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
             continue
         if insta and is_ui_text(text):
             continue
+        if any(wm in _normalize(text) for wm in WATERMARK_WORDS):
+            continue  # 사진 저작권 표시
 
         # 기본 점수: 박스 면적이 클수록(간판) 높다. 화면의 5%를 차지하면 만점에 가깝다.
         box_area = max(r.box[2] - r.box[0], 1) * max(r.box[3] - r.box[1], 1)

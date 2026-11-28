@@ -155,3 +155,10 @@ def test_username_is_low_priority_and_location_tag_found_past_ui():
 def test_helpers():
     assert ocr.is_generic_tag("#부산여행") and ocr.is_generic_tag("카페스타그램") and not ocr.is_generic_tag("경복궁")
     assert ocr.has_place_suffix("남산타워") and not ocr.has_place_suffix("맛있다")
+
+
+def test_photo_credit_watermark_is_ignored():
+    raws = [RawOcr("한국관광공사", 0.95, (900, 950, 1000, 980)), RawOcr("ⓒ 한국관광공사", 0.9, (850, 900, 1000, 930)),
+            RawOcr("정관온천", 0.8, (300, 500, 600, 560))]
+    names = [t.text for t in ocr.clean_ocr_results(raws, (1000, 1000))]
+    assert names == ["정관온천"]
