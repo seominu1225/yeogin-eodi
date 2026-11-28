@@ -103,6 +103,8 @@ INSTA_UI_PATTERNS = [
     re.compile(r"^\d+\s*(s|m|h|d|w)$", re.I),
     re.compile(r"^(view all|liked by|see translation)", re.I),
     re.compile(r"님\s*외\s*[\d,]+\s*명"),  # "○○님 외 120명이 좋아합니다"
+    re.compile(r"모두\s*보기$"),             # "댓글 12개 모두 보기" (OCR이 '덧글'로 읽기도 한다)
+    re.compile(r"^(댓글|덧글)\s*[\d,]+\s*개"),
 ]
 # 장소 이름 끝에 잘 붙는 말 (본문·해시태그에서 장소 이름 후보를 고를 때)
 PLACE_SUFFIXES = (
@@ -198,7 +200,7 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
     location_tag_ids = set()
     user_ids = set()
     username = ""
-    if insta and len(top_lines) >= 2:
+    if insta and top_lines:
         first = top_lines[0]
         user_ids.add(id(first))
         username = _normalize(first.text)
@@ -218,12 +220,18 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
     split: list[RawOcr] = []
     extra_kind: dict[int, str] = {}
     drop_ids: set[int] = set()
+    stripped: list[RawOcr] = []
     for r in raws:
         if not insta or id(r) in user_ids or id(r) in location_tag_ids:
+            stripped.append(r)
             continue
         body = r.text.strip()
-        if username and _normalize(body).startswith(username):   # 본문 첫 줄은 "게시자이름 본문…"
-            body = body[len(body.split()[0]):].strip() if body.split() else body
+        words = body.split()
+        if username and len(words) > 1 and _normalize(words[0]) == username:
+            # 본문 첫 줄은 "게시자이름 본문…" → 게시자 이름을 떼고 본문만 쓴다
+            body = body[len(words[0]):].strip()
+            r = RawOcr(body, r.confidence, r.box)
+        stripped.append(r)
         tags = _HASHTAG.findall(body)
         if tags and (not body.startswith("#") or len(tags) > 1):
             split.extend(RawOcr("#" + t, r.confidence, r.box) for t in tags)
@@ -236,7 +244,7 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
                 extra = RawOcr(word, r.confidence, r.box)
                 extra_kind[id(extra)] = "insta_pin" if _PIN_PATTERN.search(body) and body.find(word) > 0 else "caption_place"
                 split.append(extra)
-    raws = [r for r in raws if id(r) not in drop_ids] + split
+    raws = [r for r in stripped if id(r) not in drop_ids] + split
 
     results: list[OcrText] = []
     for r in raws:
@@ -268,7 +276,7 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
             elif extra_kind.get(id(r)) == "caption_place":
                 priority, kind = 75 + r.confidence * 10, "caption_place"
             elif is_hashtag and is_generic_tag(text):
-                priority, kind = 40 + r.confidence * 10, "hashtag_generic"  # #서울여행 #데일리 → 뒤로
+                priority, kind = 15 + r.confidence * 5, "hashtag_generic"   # #서울여행 #데일리 → 맨 뒤로 (게시자 이름보다만 앞)
             elif is_hashtag:
                 bonus = 8 if has_place_suffix(text) else 0                 # #경복궁 #해운대해수욕장 → 앞으로
                 priority, kind = 70 + bonus + r.confidence * 10, "hashtag"
