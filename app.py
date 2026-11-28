@@ -20,6 +20,9 @@ from core.intake import IntakeItem, decode_pasted, intake
 from core.serialize import load_trip
 from core.trip import TripState
 from locate.exif_reader import PhotoOpenError, open_image
+from core.errors import ApiError
+from locate.image_match import (MAX_REF_PHOTOS, MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS,
+                                MSG_NEED_CITY, REF_CONTENT_TYPES, ImageMatcher, OpenClipEmbedder, kogl_text)
 from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
@@ -102,6 +105,48 @@ def get_tour() -> TourApiClient:
     return TourApiClient()
 
 
+@st.cache_resource(show_spinner=False)
+def _image_matcher_resource():
+    """(확장) 이미지 유사도. open_clip이 설치되어 있지 않으면 None (기능만 빠지고 앱은 그대로)."""
+    try:
+        import open_clip  # noqa: F401  설치 여부만 확인 (모델은 실제로 쓸 때 불러온다)
+    except ImportError:
+        return None
+    return ImageMatcher(OpenClipEmbedder(), TourApiClient())
+
+
+def get_image_matcher():
+    if is_demo():  # 데모 모드는 저장된 결과만 쓴다
+        return None
+    return _image_matcher_resource()
+
+
+def build_image_index(city: str) -> None:
+    """사이드바 버튼을 눌렀을 때만: 도시 대표 사진 임베딩을 처음 계산한다 (진행률 표시)."""
+    matcher = get_image_matcher()
+    if matcher is None:
+        return
+    missing = missing_keys(["TOUR_API_KEY"])
+    if missing:
+        flash("TOUR_API_KEY가 .env에 없어서 관광지 대표 사진을 받을 수 없어요.", "warning")
+        return
+    bar = st.progress(0.0, text="사진 모양 찾기 준비 중")
+    try:
+        idx, skipped = matcher.build_index(city, progress=lambda f, m: bar.progress(min(f, 1.0), text=m))
+    except ApiError as e:
+        flash(e.user_message, "warning")
+        return
+    except Exception as e:  # 모델 다운로드 실패 등
+        flash(f"사진 모양 찾기를 준비하지 못했어요: {e}", "warning")
+        return
+    finally:
+        bar.empty()
+    msg = f"{city} 관광지 {len(idx)}곳의 사진 모양을 준비했어요. 글자가 없는 사진도 찾아볼 수 있어요."
+    if skipped:
+        msg += f" (사진을 받지 못한 {len(skipped)}곳은 건너뛰었어요)"
+    flash(msg, "success")
+
+
 def trip_area() -> TripArea:
     city = st.session_state.get("city", CITY_NONE)
     city = None if city == CITY_NONE else city
@@ -178,7 +223,7 @@ def run_locate() -> None:
         def progress(step: str, i=i, num=num):
             bar.progress(i / len(pending), text=f"사진 {num} · {step}")
 
-        locator = Locator(get_searcher(), engine, area, progress)
+        locator = Locator(get_searcher(), engine, area, progress, image_matcher=get_image_matcher())
         try:
             image = open_image(trip().photo_bytes[photo.photo_id])
         except PhotoOpenError:
@@ -276,12 +321,36 @@ def stop_demo() -> None:
 # ---------------------------------------------------------------
 # 사이드바
 # ---------------------------------------------------------------
+def image_match_panel() -> None:
+    """(확장) 사진 모양 찾기 상태와 준비 버튼. 무거운 작업이라 버튼을 눌렀을 때만 실행한다."""
+    matcher = get_image_matcher()
+    if matcher is None:
+        return
+    city = trip_area().city
+    if not city:
+        st.caption("📷 " + MSG_NEED_CITY)
+        return
+    idx = matcher.index_for(city)
+    if idx is not None:
+        st.caption(f"📷 사진 모양 찾기 준비됨 · {city} 관광지 {len(idx)}곳")
+        return
+    with st.popover("📷 사진 모양 찾기 준비", width="stretch"):
+        st.markdown(f"**{city}** 관광지 대표 사진과 비교해 글자가 없는 사진의 위치도 찾아봐요.")
+        st.caption(f"처음 한 번만: 모델 내려받기 약 {MODEL_DOWNLOAD_MB}MB(이미 받았으면 생략) · "
+                   f"TourAPI 조회 {len(REF_CONTENT_TYPES)}회 · 대표 사진 최대 {MAX_REF_PHOTOS}장 (비교용, 저장하지 않음)")
+        st.caption(MSG_HARD_PHOTOS)
+        if st.button("준비 시작", type="primary", key=f"img_index_{city}"):
+            build_image_index(city)
+            st.rerun()
+
+
 def sidebar(theme: str) -> None:
     with st.sidebar:
         st.markdown(logo_html(theme, 150), unsafe_allow_html=True)
         st.caption("사진으로 찾는 여행지")
         st.selectbox("여행 도시", [CITY_NONE, *CITIES.keys()], key="city")
         st.caption("도시를 정하면 인식이 더 정확해져요")
+        image_match_panel()
         st.markdown("**이동수단**")
         for m, label in MODE_LABELS.items():
             st.checkbox(label, value=m in ("walk", "transit"), key=f"mode_{m}")
@@ -474,13 +543,24 @@ def result_card(lp) -> None:
             desc = f"사진 속 글자 '{place.basis_text}'를 읽어서 찾았어요"
         elif place.basis == "user":
             desc = f"적어 주신 '{place.basis_text}'로 찾았어요"
+        elif place.basis == "image":
+            desc = place.basis_text or desc
         st.markdown(f'<div class="ye-note ok">✓ {esc(desc)} {badge(label, "ok")}</div>', unsafe_allow_html=True)
+        if place.basis == "image" and place.thumbnail_url:
+            ref_photo(place.thumbnail_url, place.image_license)
         if lp.ocr_texts and place.basis != "ocr":
             st.caption("사진에서 읽은 글자: " + ", ".join(lp.ocr_texts[:6]))
         if place.memo:
             st.caption(f"📝 {place.memo}")
         for w in lp.warnings:
             st.markdown(note(w, "warn"), unsafe_allow_html=True)
+
+
+def ref_photo(url: str, license_code: str, width: int = 200) -> None:
+    """비교한 TourAPI 대표 사진. 공공누리 조건: 출처 표시, 제3유형은 변경 금지 → 원본 URL을 자르거나 고치지 않고
+    그대로 보여준다(브라우저에서 크기만 줄여 표시)."""
+    st.image(url, width=width)
+    st.caption(f"비교한 관광지 대표 사진 · 출처: 한국관광공사 · {kogl_text(license_code)}")
 
 
 def fix_panel(pid: str) -> None:
@@ -494,8 +574,12 @@ def fix_panel(pid: str) -> None:
         for i, c in enumerate(others):
             label = BASIS_TEXT.get(c.basis, ("", ""))[0]
             col1, col2 = st.columns([4, 1])
-            col1.markdown(f"**{esc(c.name)}** {badge(label, 'gray')}<br><span class='ye-muted'>{esc(c.address)}</span>",
+            extra = f" · 유사도 {c.score:.0f}%" if c.basis == "image" else ""
+            col1.markdown(f"**{esc(c.name)}** {badge(label, 'gray')}<br><span class='ye-muted'>{esc(c.address)}{extra}</span>",
                           unsafe_allow_html=True)
+            if c.basis == "image" and c.image_url:
+                with col1:
+                    ref_photo(c.image_url, c.image_license, width=120)
             col2.button("선택", key=f"cand_{pid}_{i}", on_click=choose_candidate, args=(pid, c))
     st.markdown("**직접 검색**")
     with st.form(key=f"manual_{pid}", border=False):
