@@ -21,8 +21,8 @@ from core.serialize import load_trip
 from core.trip import TripState
 from locate.exif_reader import PhotoOpenError, open_image
 from core.errors import ApiError
-from locate.image_match import (MAX_REF_PHOTOS, MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS,
-                                MSG_NEED_CITY, REF_CONTENT_TYPES, ImageMatcher, OpenClipEmbedder, kogl_text)
+from locate.image_match import (MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS, MSG_NEED_CITY, ImageMatcher, OpenClipEmbedder,
+                                kogl_text)
 from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
@@ -337,7 +337,8 @@ def image_match_panel() -> None:
     with st.popover("📷 사진 모양 찾기 준비", width="stretch"):
         st.markdown(f"**{city}** 관광지 대표 사진과 비교해 글자가 없는 사진의 위치도 찾아봐요.")
         st.caption(f"처음 한 번만: 모델 내려받기 약 {MODEL_DOWNLOAD_MB}MB(이미 받았으면 생략) · "
-                   f"TourAPI 조회 {len(REF_CONTENT_TYPES)}회 · 대표 사진 최대 {MAX_REF_PHOTOS}장 (비교용, 저장하지 않음)")
+                   "관광지·문화시설 중 대표 사진이 있는 곳 전부(서울 약 1,300곳 · TourAPI 100건마다 1회 조회) · "
+                   "사진은 비교 계산에만 쓰고 저장하지 않아요 · 몇 분 걸려요")
         st.caption(MSG_HARD_PHOTOS)
         if st.button("준비 시작", type="primary", key=f"img_index_{city}"):
             build_image_index(city)
@@ -514,7 +515,10 @@ def tab_location(theme: str) -> None:
                 fix_panel(pid)
         else:
             with st.container(border=True, key=f"card-unknown-{pid}"):
-                st.markdown(f"**{MSG_NOT_FOUND}**")
+                if lp.candidates:  # 확정은 못 했지만 후보가 있다 (예: 비슷한 관광지 사진)
+                    st.markdown("**확실하지 않아요. 아래 후보 중 맞는 곳을 골라 주세요**")
+                else:
+                    st.markdown(f"**{MSG_NOT_FOUND}**")
                 for w in lp.warnings:
                     if w != MSG_NOT_FOUND:
                         st.markdown(note(w, "warn"), unsafe_allow_html=True)

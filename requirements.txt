@@ -17,5 +17,9 @@ rapidfuzz>=3.0
 requests>=2.31
 python-dotenv>=1.0
 
+# (확장) 이미지 유사도 위치 추정 — 없으면 이 기능만 빠지고 앱은 동작한다
+open_clip_torch>=4.2  # 4.2.2에서 확인 (torch는 easyocr과 함께 설치됨)
+faiss-cpu>=1.8        # 1.16.0에서 확인. 없으면 NumPy로 같은 계산
+
 # 테스트
 pytest>=8.0
