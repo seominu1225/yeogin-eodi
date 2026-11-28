@@ -316,3 +316,21 @@ def test_old_index_without_thumb_field_still_loads(tmp_path):
 def test_nation_list_page_cap_is_large_enough(matcher):
     matcher.collect_refs(NATION)
     assert matcher.tour.max_pages * 100 >= im.MAX_NATION_PHOTOS       # 50쪽(5,000곳)에서 잘리지 않는다
+
+
+class NationStub(StubMatcher):
+    """도시 정답지는 없고 전국 정답지만 있는 매처."""
+
+    def index_for(self, city):
+        return object() if city == NATION else None
+
+
+@pytest.mark.parametrize("sims,confirmed,n_cands", [
+    ([0.91, 0.89], True, 2),    # 전국: 0.90 이상이면 확정
+    ([0.89, 0.85], False, 1),   # 0.88~0.90: 후보로만 (0.85는 전국 기준 미달이라 빠짐)
+    ([0.87, 0.86], False, 0),   # 도시 기준(0.84)은 넘지만 전국 기준(0.88) 미달 → 보여주지 않는다
+])
+def test_nation_similarity_bands(sims, confirmed, n_cands):
+    r = Locator(FakeSearcher(), FakeOcr([]), TripArea(), image_matcher=NationStub(sims)).locate(photo(), color_img(RED))
+    assert (r.place is not None) == confirmed
+    assert len(r.candidates) == n_cands
