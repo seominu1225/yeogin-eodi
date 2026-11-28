@@ -19,6 +19,9 @@ load_dotenv(ROOT_DIR / ".env")
 # 로컬 캐시 폴더 (.gitignore에 들어 있음)
 CACHE_DIR = ROOT_DIR / ".cache"
 DEMO_DIR = ROOT_DIR / "demo"
+# 데모 모드: 미리 분석한 결과와 API 응답 캐시 (scripts/build_demo.py가 만든다)
+DEMO_TRIP_PATH = Path(os.getenv("YEOGIN_DEMO_TRIP", str(DEMO_DIR / "cache" / "demo_trip.json")))
+DEMO_API_CACHE = DEMO_DIR / "cache" / "api"
 ASSETS_DIR = ROOT_DIR / "assets"
 
 # .env 키 이름 → 화면에 보여줄 이름
@@ -47,6 +50,37 @@ KAKAO_CAT_CULTURE = "CT1"    # 문화시설
 KAKAO_CAT_FOOD = "FD6"       # 음식점
 KAKAO_CAT_CAFE = "CE7"       # 카페
 KAKAO_CAT_STAY = "AD5"       # 숙박
+
+# ---------------------------------------------------------------
+# 한국관광공사 TourAPI (공공데이터포털 15101578, 국문 관광정보 서비스 KorService2)
+# 위치기반 관광정보조회: mapX(경도), mapY(위도), radius(최대 20000m), arrange E=거리순
+# ---------------------------------------------------------------
+TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2"
+TOUR_LOCATION_OP = "locationBasedList2"   # 실제 키로 호출해 확인 필요 (docs/oss_choices.md)
+TOUR_APP_NAME = "yeogin-eodi"
+# 관광 타입(contentTypeId) — 공공데이터포털 문서 표 그대로
+TOUR_TYPE_SPOT = "12"       # 관광지
+TOUR_TYPE_CULTURE = "14"    # 문화시설
+TOUR_TYPE_FESTIVAL = "15"   # 축제공연행사
+TOUR_TYPE_LEPORTS = "28"    # 레포츠
+TOUR_TYPE_STAY = "32"       # 숙박
+TOUR_TYPE_SHOPPING = "38"   # 쇼핑
+TOUR_TYPE_FOOD = "39"       # 음식점
+
+# 추천 카테고리(내부 코드) → 화면 이름, TourAPI 관광 타입, 카카오 카테고리 (CLAUDE.md 8-3장)
+REC_CATEGORY_INFO = {
+    "see": ("볼거리", [TOUR_TYPE_SPOT, TOUR_TYPE_CULTURE], ["AT4", "CT1"]),
+    "play": ("놀거리", [TOUR_TYPE_LEPORTS, TOUR_TYPE_FESTIVAL, TOUR_TYPE_SHOPPING], []),
+    "eat": ("먹을거리", [TOUR_TYPE_FOOD], ["FD6", "CE7"]),
+    "stay": ("잘 곳", [TOUR_TYPE_STAY], ["AD5"]),
+}
+TOUR_TYPE_NAMES = {
+    "12": "관광지", "14": "문화시설", "15": "축제·공연·행사", "28": "레포츠",
+    "32": "숙박", "38": "쇼핑", "39": "음식점",
+}
+REC_DEFAULT_RADIUS_KM = 1.0
+REC_MAX_PER_CATEGORY = 5
+WALK_KMH = 4.0               # 도보 평균 속도 (추정값 계산용)
 
 # ---------------------------------------------------------------
 # 위치 찾기 설정

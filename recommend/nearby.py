@@ -1,0 +1,202 @@
+"""카테고리별 주변 추천.
+
+확정된 장소마다 반경(기본 1km) 안의 장소를 두 출처에서 모은다.
+- 한국관광공사 TourAPI 위치기반 관광정보: 관광지·문화시설·레포츠·축제·쇼핑·음식점·숙박
+- 카카오 로컬 카테고리 검색: 관광명소·문화시설·음식점·카페·숙박
+두 출처를 합치고 이름·좌표로 중복을 없앤 뒤, 카테고리별로 가까운 순 최대 5개를 보여준다.
+"""
+from __future__ import annotations
+
+import urllib.parse
+from typing import Optional
+
+import requests
+from rapidfuzz import fuzz
+
+from core.cache import DiskCache
+from core.config import (
+    REC_CATEGORY_INFO,
+    REC_DEFAULT_RADIUS_KM,
+    REC_MAX_PER_CATEGORY,
+    TOUR_API_BASE,
+    TOUR_APP_NAME,
+    TOUR_LOCATION_OP,
+    TOUR_TYPE_NAMES,
+    get_key,
+)
+from core.errors import ApiError
+from core.models import Coord, Place, Recommendation
+from locate.place_search import PlaceSearcher
+
+
+class TourApiClient:
+    """TourAPI 위치기반 관광정보 조회. 응답은 디스크 캐시에 저장한다."""
+
+    API_NAME = "한국관광공사 TourAPI"
+
+    def __init__(self, service_key: Optional[str] = None, cache: Optional[DiskCache] = None, timeout: float = 10.0,
+                 offline: bool = False):
+        self.offline = offline  # 데모 모드: 캐시에 있는 응답만 쓴다
+        key = service_key if service_key is not None else get_key("TOUR_API_KEY")
+        # requests가 params를 자동으로 URL 인코딩하므로 "Decoding 키"를 넘겨야 한다.
+        # 사용자가 "Encoding 키"(%2B 같은 글자가 든 키)를 넣었으면 한 번 풀어서 쓴다.
+        self.service_key = urllib.parse.unquote(key) if "%" in key else key
+        self.cache = cache or DiskCache()
+        self.timeout = timeout
+
+    def location_based(self, center: Coord, radius_m: int, content_type: str, rows: int = 10) -> list[dict]:
+        params = {
+            "MobileOS": "ETC",
+            "MobileApp": TOUR_APP_NAME,
+            "_type": "json",
+            "mapX": f"{center.lng:.6f}",
+            "mapY": f"{center.lat:.6f}",
+            "radius": int(min(radius_m, 20000)),
+            "contentTypeId": content_type,
+            "arrange": "E",  # 거리순
+            "numOfRows": rows,
+            "pageNo": 1,
+        }
+        cache_params = {"op": TOUR_LOCATION_OP, **params}
+        cached = self.cache.get("tourapi", cache_params)
+        if cached is not None:
+            return cached
+        if self.offline:
+            raise ApiError("offline", self.API_NAME)
+        if not self.service_key:
+            raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
+        try:
+            res = requests.get(
+                f"{TOUR_API_BASE}/{TOUR_LOCATION_OP}",
+                params={"serviceKey": self.service_key, **params},
+                timeout=self.timeout,
+            )
+        except requests.RequestException as e:
+            raise ApiError("network", self.API_NAME, str(e)) from e
+        items = self._parse(res)
+        self.cache.set("tourapi", cache_params, items)
+        return items
+
+    def _parse(self, res: requests.Response) -> list[dict]:
+        """응답에서 item 목록을 꺼낸다. 오류는 JSON 대신 XML로 올 수 있어 글자로도 확인한다."""
+        text = res.text or ""
+        if "SERVICE_KEY_IS_NOT_REGISTERED" in text or res.status_code in (401, 403):
+            raise ApiError("invalid_key", self.API_NAME, text[:200])
+        if "LIMITED_NUMBER_OF_SERVICE_REQUESTS" in text or res.status_code == 429:
+            raise ApiError("quota", self.API_NAME, text[:200])
+        try:
+            data = res.json()
+        except ValueError:
+            raise ApiError("unknown", self.API_NAME, f"HTTP {res.status_code}: {text[:200]}")
+        header = data.get("response", {}).get("header", {})
+        if header.get("resultCode") not in (None, "0000", "00"):
+            raise ApiError("unknown", self.API_NAME, f"{header.get('resultCode')} {header.get('resultMsg')}")
+        items = data.get("response", {}).get("body", {}).get("items")
+        if not items:  # 결과가 없으면 items가 빈 문자열로 온다
+            return []
+        item = items.get("item", [])
+        return item if isinstance(item, list) else [item]  # 1건이면 리스트가 아닐 수 있다
+
+
+# ---------------------------------------------------------------
+# 출처별 결과 → Place
+# ---------------------------------------------------------------
+def _tour_item_to_place(item: dict) -> Optional[Place]:
+    try:
+        coord = Coord(float(item["mapy"]), float(item["mapx"]))
+    except (KeyError, TypeError, ValueError):
+        return None
+    type_name = TOUR_TYPE_NAMES.get(str(item.get("contenttypeid", "")), "관광정보")
+    return Place(
+        place_id=f"tour:{item.get('contentid', '')}",
+        name=item.get("title", "").strip(),
+        coord=coord,
+        address=(item.get("addr1", "") + " " + item.get("addr2", "")).strip(),
+        category=type_name,
+        source="recommend",
+        thumbnail_url=item.get("firstimage2") or item.get("firstimage") or "",
+        data_source="tourapi",
+    )
+
+
+def _kakao_hit_to_place(hit) -> Place:
+    # "음식점 > 한식 > 냉면" → 세부 분류 "한식 · 냉면"
+    parts = [p.strip() for p in hit.category.split(">")]
+    return Place(
+        place_id=hit.place_id or f"kakao:{hit.name}",
+        name=hit.name,
+        coord=hit.coord,
+        address=hit.road_address or hit.address,
+        category=" · ".join(parts[1:3]) if len(parts) > 1 else hit.category,
+        source="recommend",
+        data_source="kakao",
+    )
+
+
+def same_place(a: Place, b: Place) -> bool:
+    """이름이 비슷하고 100m 안이면 같은 장소로 본다 (두 출처의 중복 제거용)."""
+    if a.place_id == b.place_id:
+        return True
+    close = a.coord.distance_km(b.coord) < 0.1
+    na, nb = a.name.replace(" ", ""), b.name.replace(" ", "")
+    return close and fuzz.partial_ratio(na, nb) >= 85
+
+
+def recommend_nearby(
+    base: Place,
+    searcher: Optional[PlaceSearcher],
+    tour: Optional[TourApiClient],
+    radius_km: float = REC_DEFAULT_RADIUS_KM,
+    exclude: Optional[list[Place]] = None,
+) -> tuple[dict[str, Recommendation], list[str]]:
+    """기준 장소 주변을 카테고리별로 추천한다.
+
+    돌려주는 값: ({카테고리: Recommendation}, 경고 문구 목록)
+    한 출처가 실패해도 다른 출처 결과는 보여준다.
+    """
+    exclude = exclude or []
+    radius_m = int(radius_km * 1000)
+    warnings: list[str] = []
+    result: dict[str, Recommendation] = {}
+
+    def safe(fn, *args):
+        try:
+            return fn(*args)
+        except ApiError as e:
+            if e.user_message not in warnings:
+                warnings.append(e.user_message)
+            return []
+
+    for cat, (_, tour_types, kakao_codes) in REC_CATEGORY_INFO.items():
+        found: list[Place] = []
+        if tour is not None:
+            for t in tour_types:
+                found += [p for p in map(_tour_item_to_place, safe(tour.location_based, base.coord, radius_m, t)) if p]
+        if searcher is not None:
+            for code in kakao_codes:
+                found += [_kakao_hit_to_place(h) for h in safe(searcher.search_category, code, base.coord, radius_m)]
+
+        # 중복 제거 (TourAPI를 먼저 넣었으므로 사진이 있는 TourAPI 쪽이 남는다), 반경 밖·이미 목록에 있는 장소 제외
+        unique: list[Place] = []
+        for p in found:
+            if not p.name or base.coord.distance_km(p.coord) > radius_km * 1.05:
+                continue
+            if same_place(p, base) or any(same_place(p, e) for e in exclude):
+                continue
+            if any(same_place(p, u) for u in unique):
+                continue
+            unique.append(p)
+        unique.sort(key=lambda p: base.coord.distance_km(p.coord))
+        top = unique[:REC_MAX_PER_CATEGORY]
+        result[cat] = Recommendation(
+            base_place_id=base.place_id,
+            category=cat,
+            places=top,
+            distances_km=[round(base.coord.distance_km(p.coord), 3) for p in top],
+        )
+    return result, warnings
+
+
+def walk_minutes(distance_km: float, kmh: float = 4.0) -> int:
+    """직선거리 × 1.3(실제 길은 돌아가므로) ÷ 도보 속도 → 분. 최소 1분."""
+    return max(1, round(distance_km * 1.3 / kmh * 60))

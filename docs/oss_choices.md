@@ -59,7 +59,34 @@
 | python-dotenv | 직접 파싱, OS 환경변수 | .env 파일 하나로 키를 관리하고 저장소에는 .env.example만 올린다. |
 | pytest | unittest | 짧은 테스트 코드, `monkeypatch`로 requests.get을 가짜로 바꿔 외부 API 없이 테스트. |
 
-## 앞으로 추가할 것 (M2~M3)
-- 주변 추천: 한국관광공사 TourAPI (위치기반 관광정보) — 관광 타입 코드는 공식 문서 확인 후 기록
+## 주변 추천: 한국관광공사 TourAPI + 카카오 카테고리 검색
+| 선택 | 대안 | 고른 이유 |
+| --- | --- | --- |
+| TourAPI 위치기반 관광정보 + 카카오 카테고리 검색 (두 출처 합치기) | 카카오만, TourAPI만 | TourAPI는 관광지·축제·레포츠·쇼핑 같은 **여행 정보와 대표 사진**이 강하고, 카카오는 **음식점·카페** 같은 생활 장소가 풍부하다. 두 출처를 합치고 이름·좌표(100m)로 중복을 지운다. |
+
+공식 문서에서 확인한 내용 (공공데이터포털 data.go.kr/data/15101578, 2026-11-26 확인)
+- 서비스: 한국관광공사_국문 관광정보 서비스_GW, 주소 `https://apis.data.go.kr/B551011/KorService2`
+- 위치기반 관광정보조회 요청 변수: serviceKey, MobileOS(ETC), MobileApp, _type(json), mapX(경도), mapY(위도), radius(최대 20000m), arrange(E=거리순), contentTypeId, numOfRows, pageNo
+- 관광 타입: 12 관광지, 14 문화시설, 15 축제공연행사, 25 여행코스, 28 레포츠, 32 숙박, 38 쇼핑, 39 음식점
+- 이용허락범위 제한 없음, 이미지는 공공누리 1유형·3유형 (사진을 비방·명예훼손, 기업 CI/BI로 쓰는 것은 금지)
+- **아직 확인 못 한 것** (문서 사이트가 JS로만 열려 내용을 못 읽음): 오퍼레이션 이름 `locationBasedList2`, 응답 JSON 구조(response.body.items.item), 출처 표시 문구 → 실제 키로 1회 호출해 확인 예정. 코드는 결과 없음(items가 빈 글자), 1건(리스트가 아님), XML 오류 응답을 모두 처리하게 방어적으로 작성
+- 인증키: requests의 params가 자동 URL 인코딩하므로 Decoding 키를 넘긴다. Encoding 키(%가 든 키)를 넣으면 코드에서 한 번 풀어서 쓴다
+
+## 화면 관련
+| 선택 | 대안 | 고른 이유 |
+| --- | --- | --- |
+| `st.tabs(key=..., on_change="rerun", bind="query-params")` (Streamlit 1.67) | 사이드바 라디오로 페이지 흉내 | "주변 둘러보기" 버튼으로 탭을 코드에서 바꿀 수 있고, 열린 탭만 그려 빠르다. 주소에 탭이 남아 새로고침해도 그대로다. (설치된 버전의 docstring으로 확인) |
+| `st.pills` | 라디오 버튼 | 콘티의 칩 모양과 같다. 선택된 칩 색은 CSS로 남색 처리 |
+| `[theme.light]` / `[theme.dark]` (config.toml) | 라이트만 | 설치된 버전이 라이트·다크 구분 설정을 지원 (`streamlit config show`로 확인). `st.context.theme.type`으로 현재 테마를 알아내 CSS 변수와 로고를 바꾼다 |
+| 다크 지도: OpenStreetMap 타일 + CSS 색 반전 필터 | CartoDB dark_matter, Stadia | folium 1.0에서 CartoDB 타일이 **API 키를 요구**한다는 경고가 나옴(xyzservices 정보 확인). 키 없이 쓰려고 타일 층에만 `filter: invert()`를 걸었다. 마커·점선 색은 그대로 |
+| Pretendard 글꼴 (config.toml theme.font) | CSS로 전체 글꼴 덮어쓰기 | CSS로 덮어쓰면 Streamlit 아이콘 글꼴까지 바뀌어 "upload" 같은 글자가 보이는 문제가 있었다 |
+
+## 개발용 도구 (requirements.txt에는 넣지 않음)
+| 선택 | 용도 |
+| --- | --- |
+| Playwright (설치된 Chrome 사용) | 화면 스크린샷, 실제 브라우저로 사진 업로드 → 위치 찾기 흐름 확인. 헤드리스 Chrome 단독 스크린샷은 Streamlit 재실행·지도를 기다리지 못해 빈 화면이 찍혔다 |
+| streamlit.testing (AppTest) | pytest 안에서 브라우저 없이 app.py를 실행해 탭·버튼 동작 확인 |
+
+## 앞으로 추가할 것 (M3)
 - 자동차: 카카오모빌리티 길찾기 / 대중교통: ODsay
-- 출처 표기 문구와 공공누리 유형 — 각 이용약관 확인 후 기록
+- 출처 표기 문구 — 각 이용약관 확인 후 기록

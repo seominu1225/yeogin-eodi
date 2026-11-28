@@ -1,0 +1,40 @@
+# 여긴어디 테마 (CLAUDE.md 8-5장 라이트, 8-5-1장 다크 색표)
+# 라이트·다크 두 테마를 정의하면 기본값은 사용자 기기 설정을 따르고,
+# 오른쪽 위 메뉴 > Settings에서 바꿀 수 있다.
+
+[theme]
+font = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css, 'Malgun Gothic', sans-serif"
+headingFont = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css, 'Malgun Gothic', sans-serif"
+baseRadius = "10px"
+
+[theme.light]
+primaryColor = "#FF6B4A"
+backgroundColor = "#F7F9FB"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14213D"
+borderColor = "#EDF0F3"
+linkColor = "#0077B6"
+
+[theme.light.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F9FB"
+textColor = "#14213D"
+
+[theme.dark]
+primaryColor = "#FF6B4A"
+backgroundColor = "#0E1526"
+secondaryBackgroundColor = "#172036"
+textColor = "#E8EDF5"
+borderColor = "#232C45"
+linkColor = "#7CC4F0"
+
+[theme.dark.sidebar]
+backgroundColor = "#172036"
+secondaryBackgroundColor = "#0E1526"
+textColor = "#E8EDF5"
+
+[server]
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false

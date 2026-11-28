@@ -1,0 +1,154 @@
+"""화면 꾸미기(CSS)와 작은 HTML 조각 모음.
+
+기본 위젯으로 안 되는 부분(카드, 배지, 번호 원)만 여기서 꾸민다.
+색은 직접 쓰지 않고 CSS 변수(--accent, --bg, --card, --text …)로 쓰며,
+라이트·다크 값을 따로 정의한다 (CLAUDE.md 8-5장, 8-5-1장 색표).
+"""
+from __future__ import annotations
+
+import base64
+import html
+from functools import lru_cache
+
+from core.config import ASSETS_DIR
+
+LIGHT = {
+    "accent": "#FF6B4A", "accent-soft": "#FFE9E3", "text": "#14213D", "sub": "#728094",
+    "bg": "#F7F9FB", "card": "#FFFFFF", "border": "#EDF0F3", "empty": "#DCE3EA",
+    "blue": "#0077B6", "blue-soft": "#E0EFF8", "amber": "#E8A33D",
+    "ok-bg": "#E6F4EA", "ok-text": "#1C6B3A", "warn-bg": "#FFF4E0", "warn-text": "#8A5A00",
+    "chip-on-bg": "#14213D", "chip-on-text": "#FFFFFF", "selected-border": "#14213D", "input-bg": "#FFFFFF",
+    "line": "#14213D",
+}
+DARK = {
+    "accent": "#FF6B4A", "accent-soft": "#3A2220", "text": "#E8EDF5", "sub": "#9FACC0",
+    "bg": "#0E1526", "card": "#172036", "border": "#232C45", "empty": "#2A3550",
+    "blue": "#0077B6", "blue-soft": "#13324A", "amber": "#E8A33D",
+    "ok-bg": "#163A26", "ok-text": "#8FD9A8", "warn-bg": "#3A2F16", "warn-text": "#F2C46B",
+    "chip-on-bg": "#E8EDF5", "chip-on-text": "#0E1526", "selected-border": "#E8EDF5", "input-bg": "#0E1526",
+    "line": "#E8EDF5",
+}
+
+# 장소 번호 원·지도 마커 색 순서: 코랄 → 파랑 → 주황, 이후 반복
+MARKER_COLORS = ["#FF6B4A", "#0077B6", "#E8A33D"]
+
+
+def marker_color(number: int) -> str:
+    """장소 번호(1부터) → 색. 목록·지도·이동 정보에서 같은 번호는 같은 색."""
+    return MARKER_COLORS[(number - 1) % len(MARKER_COLORS)]
+
+
+def palette(theme: str) -> dict:
+    return DARK if theme == "dark" else LIGHT
+
+
+def css(theme: str = "light") -> str:
+    """앱 전체에 넣을 <style>. theme은 "light" 또는 "dark"."""
+    vars_ = "\n".join(f"  --{k}: {v};" for k, v in palette(theme).items())
+    return f"""
+<style>
+/* 글꼴(Pretendard)은 .streamlit/config.toml의 theme.font로 지정한다 (아이콘 글꼴을 건드리지 않도록) */
+:root {{
+{vars_}
+}}
+/* 선택된 칩(st.pills)은 진한 남색 (다크: 밝은 색) */
+[data-testid="stButtonGroup"] button[data-selected="true"] {{ background: var(--chip-on-bg) !important;
+  color: var(--chip-on-text) !important; border-color: var(--chip-on-bg) !important; }}
+[data-testid="stButtonGroup"] button[data-selected="true"] p {{ color: var(--chip-on-text) !important; }}
+/* 큰 제목 + 회색 부제 */
+.ye-title {{ font-size: 2rem; font-weight: 800; color: var(--text); margin: 0 0 .15rem 0; line-height: 1.3; }}
+.ye-sub {{ color: var(--sub); font-size: .95rem; margin-bottom: .4rem; }}
+/* 탭 밑줄을 강조색으로 */
+.stTabs [data-baseweb="tab-highlight"] {{ background-color: var(--accent); }}
+.stTabs [aria-selected="true"] p {{ font-weight: 700; }}
+/* 카드: st.container(border=True, key="card-...")에 적용 */
+[class*="st-key-card"] {{ background: var(--card); border-radius: 14px; }}
+/* 배지 */
+.ye-badge {{ display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem;
+  font-weight: 600; margin: 0 4px 4px 0; background: var(--accent-soft); color: var(--accent); }}
+.ye-badge.blue {{ background: var(--blue-soft); color: var(--blue); }}
+.ye-badge.gray {{ background: var(--border); color: var(--sub); }}
+.ye-badge.ok {{ background: var(--ok-bg); color: var(--ok-text); }}
+.ye-badge.dark {{ background: var(--chip-on-bg); color: var(--chip-on-text); }}
+.ye-note {{ border-radius: 10px; padding: 9px 12px; font-size: .88rem; margin: 6px 0; }}
+.ye-note.ok {{ background: var(--ok-bg); color: var(--ok-text); }}
+.ye-note.warn {{ background: var(--warn-bg); color: var(--warn-text); }}
+.ye-note.info {{ background: var(--blue-soft); color: var(--text); }}
+/* 번호 원 */
+.ye-num {{ display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  border-radius: 50%; color: #fff; font-weight: 700; font-size: .85rem; flex-shrink: 0; }}
+.ye-place-name {{ font-size: 1.45rem; font-weight: 800; color: var(--text); margin: 4px 0 2px; }}
+.ye-row {{ display: flex; align-items: center; gap: 10px; }}
+.ye-muted {{ color: var(--sub); font-size: .85rem; }}
+.ye-strong {{ color: var(--text); font-weight: 700; }}
+.ye-thumb-empty {{ background: var(--empty); border-radius: 10px; width: 100%; aspect-ratio: 4/3;
+  display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: .8rem; }}
+.ye-info-step {{ display: flex; gap: 12px; margin: 10px 0; }}
+.ye-info-step .ye-badge {{ min-width: 42px; text-align: center; padding: 6px 4px; border-radius: 8px; }}
+.ye-footer {{ color: var(--sub); font-size: .75rem; margin-top: 2.5rem; padding-top: .8rem;
+  border-top: 1px solid var(--border); }}
+.ye-demo-bar {{ background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 8px 14px;
+  font-weight: 600; font-size: .9rem; }}
+/* 업로드 영역 점선 테두리 */
+[data-testid="stFileUploaderDropzone"] {{ border: 2px dashed var(--sub); border-radius: 14px;
+  background: var(--card); min-height: 150px; }}
+/* 코랄 큰 버튼 (type="primary") */
+.stButton button[kind="primary"], .stDownloadButton button[kind="primary"] {{ font-weight: 700; border-radius: 10px; }}
+.stButton button[kind="secondary"] {{ border-radius: 10px; }}
+</style>
+"""
+
+
+def josa_ieyo(word: str) -> str:
+    """'이에요/예요' 고르기: 마지막 글자에 받침이 있으면 '이에요', 없으면 '예요'.
+    예: 경복궁 → 경복궁이에요, 롯데월드타워 → 롯데월드타워예요"""
+    last = word.strip()[-1:] if word.strip() else ""
+    if "가" <= last <= "힣":
+        return word + ("이에요" if (ord(last) - 0xAC00) % 28 else "예요")
+    return word + "이에요"
+
+
+def esc(text) -> str:
+    return html.escape(str(text or ""))
+
+
+def badge(text: str, kind: str = "") -> str:
+    return f'<span class="ye-badge {kind}">{esc(text)}</span>'
+
+
+def num_badge(number: int, size: int = 26) -> str:
+    return (f'<span class="ye-num" style="background:{marker_color(number)};width:{size}px;height:{size}px">'
+            f"{number}</span>")
+
+
+def note(text: str, kind: str = "info") -> str:
+    return f'<div class="ye-note {kind}">{esc(text)}</div>'
+
+
+def title(main: str, sub: str = "") -> str:
+    out = f'<div class="ye-title">{esc(main)}</div>'
+    if sub:
+        out += f'<div class="ye-sub">{esc(sub)}</div>'
+    return out
+
+
+@lru_cache(maxsize=4)
+def logo_data_uri(theme: str = "light") -> str:
+    """로고 SVG를 data URI로 (파일은 수정하지 않고 크기만 조절)."""
+    name = "logo-dark.svg" if theme == "dark" else "logo.svg"
+    data = (ASSETS_DIR / name).read_bytes()
+    return "data:image/svg+xml;base64," + base64.b64encode(data).decode()
+
+
+def logo_html(theme: str = "light", width: int = 150) -> str:
+    return f'<img src="{logo_data_uri(theme)}" width="{width}" alt="여긴어디">'
+
+
+# 근거 → (배지 문구, 설명 문구)
+BASIS_TEXT = {
+    "user": ("직접 입력", "적어 주신 장소 이름으로 찾았어요"),
+    "gps": ("GPS", "사진의 GPS 정보와 일치해요"),
+    "ocr": ("OCR", "사진 속 글자를 읽어서 찾았어요"),
+    "image": ("이미지", "비슷한 관광지 사진으로 추정했어요"),
+    "manual": ("직접 지정", "직접 검색해서 정한 위치예요"),
+}
