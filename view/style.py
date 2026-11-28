@@ -155,6 +155,7 @@ iframe[title="streamlit_folium.st_folium"] {{ border: 1px solid var(--border) !i
 .ye-strong {{ color: var(--text); font-weight: 700; }}
 .ye-thumb-empty {{ background: var(--empty); border-radius: 10px; width: 100%; aspect-ratio: 4/3;
   display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: .8rem; }}
+.ye-thumb-icon {{ font-size: 1.6rem; }}
 .ye-info-step {{ display: flex; gap: 12px; margin: 10px 0; }}
 .ye-info-step .ye-badge {{ min-width: 42px; text-align: center; padding: 6px 4px; border-radius: 8px; }}
 .ye-footer {{ color: var(--sub); font-size: .75rem; margin-top: 2.5rem; padding-top: .8rem;

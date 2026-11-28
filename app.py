@@ -671,14 +671,23 @@ def tab_nearby(theme: str) -> None:
                   height=560, use_container_width=True, returned_objects=[], key="nearmap")
 
 
+# 대표 사진이 없는 추천 장소에 보여줄 기본 아이콘 (분류 글자로 고른다)
+THUMB_ICONS = [("숙박", "🛏️"), ("카페", "☕"), ("음식", "🍽️"), ("쇼핑", "🛍️"), ("축제", "🎉"), ("공연", "🎉"),
+               ("레포츠", "🏃"), ("문화", "🏛️"), ("관광", "🏞️"), ("명소", "🏞️")]
+
+
+def thumb_icon(p: Place) -> str:
+    return next((icon for key, icon in THUMB_ICONS if key in p.category), "📍")
+
+
 def nearby_card(p: Place, dist_km: float) -> None:
     with st.container(border=True, key=f"card-near-{p.place_id}".replace(":", "_")):
         c1, c2, c3 = st.columns([1, 3, 1.3], vertical_alignment="center")
         with c1:
             if p.thumbnail_url:
                 st.image(p.thumbnail_url, width="stretch")
-            else:
-                st.markdown('<div class="ye-thumb-empty"></div>', unsafe_allow_html=True)
+            else:  # 대표 사진이 없으면 기본 아이콘
+                st.markdown(f'<div class="ye-thumb-empty ye-thumb-icon">{thumb_icon(p)}</div>', unsafe_allow_html=True)
         with c2:
             # TourAPI 데이터에는 제공 기관(한국관광공사)을 표시한다
             src = badge("출처: 한국관광공사", "gray") if p.data_source == "tourapi" else ""
@@ -739,8 +748,8 @@ def tab_places(theme: str) -> None:
                 thumb = place_thumb(p)
                 if thumb:
                     c1.image(thumb, width="stretch")
-                else:
-                    c1.markdown('<div class="ye-thumb-empty"></div>', unsafe_allow_html=True)
+                else:  # 사진 없는 추천 장소는 기본 아이콘
+                    c1.markdown(f'<div class="ye-thumb-empty ye-thumb-icon">{thumb_icon(p)}</div>', unsafe_allow_html=True)
                 src = "" if p.source == "photo" else " " + badge("추천에서 추가", "gray")
                 memo = f'<div class="ye-muted">📝 {esc(p.memo)}</div>' if p.memo else ""
                 c2.markdown(f'<div class="ye-strong">{esc(p.name)}{src}</div>'
