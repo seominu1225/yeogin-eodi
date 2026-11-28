@@ -112,6 +112,8 @@ class PlaceCandidate:
     basis: str = "manual"          # Basis 값
     basis_text: str = ""           # 근거 원문 (OCR 글자, 사용자 입력 등)
     place_id: str = ""             # 검색 엔진의 장소 ID (중복 판단용)
+    image_url: str = ""            # (근거 "image") 비교한 관광지 대표 사진 URL
+    image_license: str = ""        # (근거 "image") 그 사진의 공공누리 유형 "Type1" | "Type3"
 
 
 @dataclass
@@ -130,6 +132,7 @@ class Place:
     basis_text: str = ""
     thumbnail_url: str = ""        # 추천 장소 대표 이미지 (있으면)
     data_source: str = ""          # "kakao" | "tourapi" (출처 표기용)
+    image_license: str = ""        # thumbnail_url 사진의 공공누리 유형 (TourAPI 사진일 때)
 
 
 @dataclass

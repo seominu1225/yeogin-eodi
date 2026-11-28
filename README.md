@@ -18,6 +18,10 @@
   인스타 화면의 "좋아요", "팔로우" 같은 UI 글자는 걸러내고, 게시자 이름 아래 위치 태그와 해시태그에 높은 점수를 줍니다.
 - **아는 만큼만 알려주면 됨** — 사용자가 아는 정보는 믿고 쓰고, 모르는 부분만 기술이 채웁니다.
   "해운대"처럼 지역 이름만 알아도 검색 범위를 좁혀 정확도를 높입니다.
+- **(확장) 사진 모양으로 찾기** — 글자도 GPS도 없는 랜드마크 사진은 관광지 대표 사진(TourAPI)과의
+  **이미지 유사도(open_clip + FAISS)**로 위치를 추정합니다. 도시를 골랐으면 그 도시 안에서 먼저, **도시를 모르면 전국 관광지 14,501곳**과 비교합니다.
+  OCR까지 실패한 사진에만 쓰고, 확실하지 않으면 엉뚱한 후보 대신 직접 입력을 안내합니다.
+- **인스타 게시물 캡처** — 위치 태그, 본문의 📍·"위치:" 장소, 장소 이름 같은 낱말, 해시태그를 읽고 #서울여행 같은 흔한 태그와 화면 글자는 걸러 냅니다.
 - **한 장씩 늘려 가기** — 사진 1장으로 결과를 보고, 다음 사진을 더해도 처음부터 다시 하지 않습니다(새 사진만 분석).
 - **API 키 없이 체험** — 데모 모드는 인터넷 없이도 모든 기능을 보여줍니다.
 
@@ -25,7 +29,7 @@
 | 사진 올리기 | 위치 결과 |
 | --- | --- |
 | <img src="docs/images/screenshots/upload.png" width="420"> | <img src="docs/images/screenshots/location.png" width="420"> |
-| 여러 장 업로드, **캡처 이미지 Ctrl+V 붙여넣기**, 이어서 추가, 같은 사진 중복 확인, 사진마다 장소 이름·메모 입력 | 근거 배지(직접 입력 / GPS / OCR / 직접 지정), 읽은 글자 표시, "위치가 달라요"로 후보 선택·직접 검색 |
+| 여러 장 업로드, **캡처 이미지 Ctrl+V 붙여넣기**, 이어서 추가, 같은 사진 중복 확인, 사진마다 장소 이름·메모 입력 | 근거 배지(직접 입력 / GPS / OCR / 이미지 / 직접 지정), 읽은 글자·비교한 관광지 사진 표시, "위치가 달라요"로 후보 선택·직접 검색 |
 | **주변 정보** | **장소 목록** |
 | <img src="docs/images/screenshots/nearby.png" width="420"> | <img src="docs/images/screenshots/places.png" width="420"> |
 | 볼거리·놀거리·먹을거리·잘 곳, 반경 조절, 가까운 순, "내 장소에 추가" | 위·아래 버튼·순서 번호로 순서 변경, 지도에 번호 마커와 순서 점선 |
@@ -55,7 +59,8 @@ flowchart LR
     subgraph Locate["locate/"]
         EX[exif_reader<br>GPS·시간·썸네일]
         OCR[ocr<br>EasyOCR + 정제]
-        LOC[locator<br>입력→GPS→OCR]
+        LOC[locator<br>입력→GPS→OCR→이미지]
+        IMG[image_match<br>open_clip + FAISS]
         PS[place_search<br>PlaceSearcher]
     end
     subgraph Rec["recommend/"]
@@ -71,6 +76,7 @@ flowchart LR
     end
     U1 --> EX --> LOC
     LOC --> OCR
+    LOC --> IMG --> TOUR
     LOC --> PS --> KAKAO[(카카오 로컬 API)]
     U3 --> NB --> TOUR[(TourAPI)]
     NB --> PS
@@ -99,6 +105,8 @@ flowchart LR
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | 3.14 | 글자 유사도(검색 결과 점수, 중복 제거) | MIT |
 | [requests](https://github.com/psf/requests) | 2.34 | API 호출 | Apache-2.0 |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2 | .env의 API 키 읽기 | BSD-3-Clause |
+| [OpenCLIP](https://github.com/mlfoundations/open_clip) (`open_clip_torch`) | 4.2 | (확장) 사진 임베딩, 모델 ViT-B-32 `laion2b_s34b_b79k`(가중치 MIT) | MIT |
+| [FAISS](https://github.com/facebookresearch/faiss) (`faiss-cpu`) | 1.16 | (확장) 비슷한 사진 찾기 (없으면 NumPy로 대신) | MIT |
 | [pytest](https://github.com/pytest-dev/pytest) | 9.2 | 테스트 | MIT |
 
 선택 이유와 비교한 대안(예: OCR 엔진 EasyOCR·PaddleOCR·Tesseract)은 [docs/oss_choices.md](docs/oss_choices.md)에 있습니다.
@@ -134,6 +142,7 @@ streamlit run app.py
 - 처음 OCR을 쓸 때 EasyOCR 모델(약 100MB)을 내려받습니다.
 - ODsay는 [ODsay LAB](https://lab.odsay.com)에서 **Server 플랫폼 키**를 만들고 이 컴퓨터의 공인 IP를 등록해야 합니다.
 - 데모 데이터 다시 만들기(키 필요): `python scripts/build_demo.py`
+- (확장) 전국 사진 모양 정답지 만들기(TOUR_API_KEY 필요, 약 20분·저장 35MB, 끊기면 이어서): `python scripts/build_image_index.py`
 - 테스트: `pytest` (외부 API는 모두 가짜 응답으로 대체 — 실제 호출은 막혀 있습니다)
 - OCR 엔진 비교 실험: `python experiments/ocr_compare/compare.py --make-samples`
 
@@ -150,7 +159,8 @@ core/    models.py         # 공용 데이터 구조
 locate/  exif_reader.py    # 사진 GPS·시간·썸네일
          ocr.py            # 글자 인식 + 정제 (간판, 인스타 위치 태그)
          place_search.py   # PlaceSearcher 인터페이스 + 카카오 구현
-         locator.py        # 사용자 입력 → GPS → OCR 순서로 위치 찾기
+         locator.py        # 사용자 입력 → GPS → OCR → 이미지 순서로 위치 찾기
+         image_match.py    # (확장) 관광지 대표 사진과의 이미지 유사도 (open_clip + FAISS)
 recommend/nearby.py        # 카테고리별 주변 추천 (TourAPI + 카카오)
 travel/  travel.py         # TravelProvider: 카카오모빌리티·ODsay·추정값, 가까운 구간 규칙
 view/    map_view.py       # Folium 지도
@@ -158,6 +168,7 @@ view/    map_view.py       # Folium 지도
          export.py         # HTML 내보내기
          paste_box.py      # 클립보드 붙여넣기 컴포넌트 (Ctrl+V / 버튼)
 scripts/build_demo.py      # 데모 데이터 만들기
+scripts/build_image_index.py  # (확장) 사진 모양 정답지 만들기 (전국/도시, 이어받기)
 experiments/ocr_compare/   # OCR 엔진 비교 실험
 demo/                      # 데모 사진·미리 분석한 결과
 tests/                     # pytest
@@ -179,14 +190,16 @@ docs/                      # 오픈소스 선택 기록, 개발 기록, 진행 �
 
 ## 10. 한계와 향후 계획
 **한계**
-- 글자도 GPS도 없는 풍경·음식·카페 내부 사진은 위치를 찾기 어렵습니다 (직접 검색으로 지정).
+- 글자도 GPS도 없는 사진은 (확장) 사진 모양 찾기로 **랜드마크**는 찾을 수 있지만, **카페 내부·음식 사진처럼 랜드마크가 없는 사진은 맞히기 어렵습니다** (직접 검색으로 지정).
+  사진 모양 찾기는 도시를 고르지 않으면 전국 정답지가 있어야 동작하고(처음 한 번 약 20분, `python scripts/build_image_index.py`),
+  전국에서는 비슷하게 생긴 곳이 많아 **확실할 때(유사도 0.88 이상)만** 답합니다. TourAPI에 대표 사진이 없는 곳(예: 남산서울타워)은 찾을 수 없습니다.
+- OCR이 글자를 잘못 읽으면(예: '감천'→'감전') 다른 장소로 찾을 수 있습니다 ('위치가 달라요'로 고치기).
 - OCR이 글자를 잘못 읽으면(예: 굵은 글씨 "롯데월드몰" → "룻데월드올") 장소 검색 결과가 없을 수 있습니다. 이때는 후보 없이 직접 검색으로 정합니다.
 - 도보 시간은 직선거리 × 1.3 ÷ 4km/h로 계산한 **추정값**입니다. API가 실패한 구간도 추정값으로 보여주고 "추정" 배지를 붙입니다.
 - ODsay 무료 요금제는 하루 30회라, 같은 구간은 캐시를 쓰고 28회에서 미리 멈춥니다.
 - 다크 모드 지도는 무료 타일에 색 반전 필터를 써서 만든 것이라 색감이 실제 어두운 지도와 다를 수 있습니다.
 
 **향후 계획**
-- (확장) 글자 없는 랜드마크 사진: 관광지 대표 사진과의 이미지 유사도(open_clip + FAISS)로 위치 추정
 - 해외 지원 (PlaceSearcher·TravelProvider의 해외 구현 추가)
 - 여행 일수별 일정 짜기, 방문 순서 자동 최적화, 도보 실제 경로
 

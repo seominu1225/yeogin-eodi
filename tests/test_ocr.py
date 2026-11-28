@@ -100,5 +100,65 @@ def test_hashtags_inside_body_line_are_split():
     texts = ocr.clean_ocr_results(raws, (1080, 1920))
     by_text = {t.text: t for t in texts}
     assert by_text["고궁"].kind == "hashtag"
-    assert by_text["서울여행"].kind == "hashtag"
+    assert by_text["서울여행"].kind == "hashtag_generic"          # 흔한 해시태그는 뒤로
+    assert by_text["고궁"].priority > by_text["서울여행"].priority
     assert texts[0].text == "경복궁"
+
+
+# --- 인스타 게시물: 위치 태그·본문·해시태그에서 장소 이름 찾기 --------------------------
+
+def insta(body_lines, top=None):
+    """1080x1920 인스타 캡처 가짜: 위쪽 게시자·위치, 가운데 좋아요, 아래 본문."""
+    raws = top if top is not None else [RawOcr("cafe_lover", 0.95, (130, 130, 380, 170)),
+                                        RawOcr("팔로우", 0.95, (880, 140, 990, 175))]
+    raws = raws + [RawOcr("좋아요 1,234개", 0.9, (30, 1400, 300, 1440))]
+    for i, line in enumerate(body_lines):
+        raws.append(RawOcr(line, 0.9, (30, 1460 + i * 50, 900, 1500 + i * 50)))
+    return ocr.clean_ocr_results(raws, (1080, 1920))
+
+
+def test_pin_marker_in_caption_is_top_candidate():
+    texts = insta(["cafe_lover 주말 산책 기록 📍카페 어니언 성수 #성수카페 #카페스타그램"])
+    assert texts[0].text == "카페 어니언 성수" and texts[0].kind == "insta_pin"
+    by_text = {t.text: t for t in texts}
+    assert by_text["카페스타그램"].kind == "hashtag_generic"
+
+
+def test_location_word_label_in_caption():
+    texts = insta(["위치: 감천문화마을 (부산 사하구)"])
+    assert texts[0].kind == "insta_pin" and texts[0].text.startswith("감천문화마을")
+
+
+def test_place_word_inside_caption_sentence():
+    texts = insta(["cafe_lover 오늘은 경복궁 야간개장 다녀왔어요 너무 예뻤다"])
+    top = texts[0]
+    assert top.text == "경복궁" and top.kind == "caption_place"
+
+
+def test_specific_hashtag_beats_generic_ones():
+    texts = insta(["#서울여행 #데일리 #해운대해수욕장 #부산맛집"])
+    order = [t.text for t in texts if t.kind.startswith("hashtag")]
+    assert order[0] == "해운대해수욕장"
+    assert {"서울여행", "데일리", "부산맛집"} <= {t.text for t in texts if t.kind == "hashtag_generic"}
+
+
+def test_username_is_low_priority_and_location_tag_found_past_ui():
+    top = [RawOcr("seoul_walker", 0.95, (130, 130, 400, 170)),
+           RawOcr("Sponsored", 0.9, (130, 172, 300, 195)),                 # UI 글자는 건너뛴다
+           RawOcr("롯데월드타워", 0.9, (130, 200, 380, 235))]
+    texts = insta(["멋진 하루"], top=top)
+    by_text = {t.text: t for t in texts}
+    assert texts[0].text == "롯데월드타워" and texts[0].kind == "insta_location"
+    assert by_text["seoul_walker"].kind == "insta_user" and by_text["seoul_walker"].priority < 20
+
+
+def test_helpers():
+    assert ocr.is_generic_tag("#부산여행") and ocr.is_generic_tag("카페스타그램") and not ocr.is_generic_tag("경복궁")
+    assert ocr.has_place_suffix("남산타워") and not ocr.has_place_suffix("맛있다")
+
+
+def test_photo_credit_watermark_is_ignored():
+    raws = [RawOcr("한국관광공사", 0.95, (900, 950, 1000, 980)), RawOcr("ⓒ 한국관광공사", 0.9, (850, 900, 1000, 930)),
+            RawOcr("정관온천", 0.8, (300, 500, 600, 560))]
+    names = [t.text for t in ocr.clean_ocr_results(raws, (1000, 1000))]
+    assert names == ["정관온천"]

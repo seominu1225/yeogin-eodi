@@ -60,7 +60,7 @@ KAKAO_CAT_STAY = "AD5"       # 숙박
 # 위치기반 관광정보조회: mapX(경도), mapY(위도), radius(최대 20000m), arrange E=거리순
 # ---------------------------------------------------------------
 TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2"
-TOUR_LOCATION_OP = "locationBasedList2"   # 실제 키로 호출해 확인 필요 (docs/oss_choices.md)
+TOUR_LOCATION_OP = "locationBasedList2"   # 주변 추천에서는 지역을 알 수 없을 때만 쓰는 대체 방법 (2026-11-28)
 TOUR_APP_NAME = "yeogin-eodi"
 # 관광 타입(contentTypeId) — 공공데이터포털 문서 표 그대로
 TOUR_TYPE_SPOT = "12"       # 관광지
@@ -95,7 +95,8 @@ KAKAO_NAVI_URL = "https://apis-navi.kakaomobility.com/v1/directions"
 ODSAY_TRANSIT_URL = "https://api.odsay.com/v1/api/searchPubTransPathT"
 ODSAY_DAILY_LIMIT = 30       # 무료(Basic) 하루 호출 제한
 ODSAY_SAFETY_MARGIN = 2      # 제한에 가까워지면(28회) 미리 멈춘다
-USAGE_DIR = ROOT_DIR / "data" / "usage"
+DATA_DIR = ROOT_DIR / "data"
+USAGE_DIR = DATA_DIR / "usage"
 NEAR_KM = 1.0                # 이보다 가까우면 도보만 추천하고 다른 API는 부르지 않는다
 DETOUR = 1.3                 # 직선거리 → 실제 길 거리 보정 배수
 SPEED_KMH = {"walk": 4.0, "transit": 15.0, "car": 40.0}  # 추정값 평균 속도

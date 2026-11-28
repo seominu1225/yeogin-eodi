@@ -1,0 +1,538 @@
+{
+ "summary": {
+  "city": "서울",
+  "index_size": 1299,
+  "model": "ViT-B-32/laion2b_s34b_b79k",
+  "build_seconds": 113.5,
+  "positives": 38,
+  "top1": 0.3684210526315789,
+  "top3": 0.42105263157894735,
+  "avg_query_seconds": 0.02,
+  "negatives": 20,
+  "sweep": [
+   {
+    "threshold": 0.7,
+    "pos_shown": 0.9210526315789473,
+    "pos_shown_correct_top1": 0.4,
+    "pos_shown_correct_top3": 0.45714285714285713,
+    "neg_shown": 0.4
+   },
+   {
+    "threshold": 0.72,
+    "pos_shown": 0.7368421052631579,
+    "pos_shown_correct_top1": 0.42857142857142855,
+    "pos_shown_correct_top3": 0.5,
+    "neg_shown": 0.35
+   },
+   {
+    "threshold": 0.74,
+    "pos_shown": 0.6842105263157895,
+    "pos_shown_correct_top1": 0.4230769230769231,
+    "pos_shown_correct_top3": 0.5,
+    "neg_shown": 0.2
+   },
+   {
+    "threshold": 0.76,
+    "pos_shown": 0.5526315789473685,
+    "pos_shown_correct_top1": 0.38095238095238093,
+    "pos_shown_correct_top3": 0.47619047619047616,
+    "neg_shown": 0.2
+   },
+   {
+    "threshold": 0.78,
+    "pos_shown": 0.47368421052631576,
+    "pos_shown_correct_top1": 0.3888888888888889,
+    "pos_shown_correct_top3": 0.5,
+    "neg_shown": 0.1
+   },
+   {
+    "threshold": 0.8,
+    "pos_shown": 0.3684210526315789,
+    "pos_shown_correct_top1": 0.5,
+    "pos_shown_correct_top3": 0.6428571428571429,
+    "neg_shown": 0.1
+   },
+   {
+    "threshold": 0.82,
+    "pos_shown": 0.23684210526315788,
+    "pos_shown_correct_top1": 0.5555555555555556,
+    "pos_shown_correct_top3": 0.6666666666666666,
+    "neg_shown": 0.1
+   },
+   {
+    "threshold": 0.84,
+    "pos_shown": 0.18421052631578946,
+    "pos_shown_correct_top1": 0.7142857142857143,
+    "pos_shown_correct_top3": 0.8571428571428571,
+    "neg_shown": 0.05
+   },
+   {
+    "threshold": 0.86,
+    "pos_shown": 0.13157894736842105,
+    "pos_shown_correct_top1": 0.8,
+    "pos_shown_correct_top3": 0.8,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.88,
+    "pos_shown": 0.10526315789473684,
+    "pos_shown_correct_top1": 1.0,
+    "pos_shown_correct_top3": 1.0,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.9,
+    "pos_shown": 0.05263157894736842,
+    "pos_shown_correct_top1": 1.0,
+    "pos_shown_correct_top3": 1.0,
+    "neg_shown": 0.0
+   }
+  ]
+ },
+ "positives": [
+  {
+   "place": "경복궁",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3487599_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.8062339425086975,
+   "answer": "관음사(서울)",
+   "sec": 0.029626131057739258
+  },
+  {
+   "place": "경복궁",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/01/3487601_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7891433238983154,
+   "answer": "창경궁 명정전",
+   "sec": 0.021960020065307617
+  },
+  {
+   "place": "롯데월드 어드벤처",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3304299_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.739568829536438,
+   "answer": "롯데월드 어드벤처",
+   "sec": 0.02242445945739746
+  },
+  {
+   "place": "롯데월드 어드벤처",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/3304298_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7413150668144226,
+   "answer": "롯데월드 어드벤처",
+   "sec": 0.02157425880432129
+  },
+  {
+   "place": "롯데월드타워 서울스카이",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/02/3092402_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.8948436975479126,
+   "answer": "롯데월드타워 서울스카이",
+   "sec": 0.022600889205932617
+  },
+  {
+   "place": "롯데월드타워 서울스카이",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/77/3092577_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.9070515036582947,
+   "answer": "롯데월드타워 서울스카이",
+   "sec": 0.027846336364746094
+  },
+  {
+   "place": "롯데월드타워&롯데월드몰",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/05/4126305_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.650641918182373,
+   "answer": "하동매실거리",
+   "sec": 0.029512882232666016
+  },
+  {
+   "place": "롯데월드타워&롯데월드몰",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/03/4126303_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7105745077133179,
+   "answer": "길음역롯데캐슬트윈골드상가",
+   "sec": 0.021617889404296875
+  },
+  {
+   "place": "가회동성당",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/10/3303910_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.8955963850021362,
+   "answer": "가회동성당",
+   "sec": 0.027820110321044922
+  },
+  {
+   "place": "가회동성당",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/11/3303911_image2_1.jpg",
+   "top1": false,
+   "top3": true,
+   "sim1": 0.8435884714126587,
+   "answer": "삼청동오위장김춘영가옥",
+   "sec": 0.029864072799682617
+  },
+  {
+   "place": "고당조만식선생동상",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/4126099_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7096744775772095,
+   "answer": "한국유림독립운동파리장서비",
+   "sec": 0.029845476150512695
+  },
+  {
+   "place": "고당조만식선생동상",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/4126098_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.8690032958984375,
+   "answer": "일성이준열사동상",
+   "sec": 0.017592430114746094
+  },
+  {
+   "place": "구로피크닉가든",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/81/3576881_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.8197542428970337,
+   "answer": "허준근린공원",
+   "sec": 0.03159594535827637
+  },
+  {
+   "place": "구로피크닉가든",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/85/3576885_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7688310146331787,
+   "answer": "대현문화공원",
+   "sec": 0.030786991119384766
+  },
+  {
+   "place": "난지천공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/25/3565325_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.8041054010391235,
+   "answer": "난지천공원",
+   "sec": 0.027407169342041016
+  },
+  {
+   "place": "난지천공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/3565326_image2_1.jpg",
+   "top1": false,
+   "top3": true,
+   "sim1": 0.8004666566848755,
+   "answer": "서울창포원",
+   "sec": 0.020129680633544922
+  },
+  {
+   "place": "대모산숲속야생화원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/13/3524513_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7897820472717285,
+   "answer": "남산 야외식물원",
+   "sec": 0.019542694091796875
+  },
+  {
+   "place": "대모산숲속야생화원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/10/3524510_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7213894128799438,
+   "answer": "월드컵공원",
+   "sec": 0.020050048828125
+  },
+  {
+   "place": "디키디키",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/24/3542724_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7472871541976929,
+   "answer": "디키디키",
+   "sec": 0.028687000274658203
+  },
+  {
+   "place": "디키디키",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/25/3542725_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7645909786224365,
+   "answer": "디키디키",
+   "sec": 0.030129432678222656
+  },
+  {
+   "place": "백련사(강북)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/49/3589349_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.8180945515632629,
+   "answer": "백련사(강북)",
+   "sec": 0.03166985511779785
+  },
+  {
+   "place": "백련사(강북)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/50/3589350_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.8556451201438904,
+   "answer": "백련사(강북)",
+   "sec": 0.03106522560119629
+  },
+  {
+   "place": "북촌 8경",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/17/3537917_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.8253932595252991,
+   "answer": "서촌마을",
+   "sec": 0.017390966415405273
+  },
+  {
+   "place": "북촌 8경",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/61/4003061_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7463265061378479,
+   "answer": "창경궁 명정전",
+   "sec": 0.019778728485107422
+  },
+  {
+   "place": "삼청공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/80/3400080_image2_1.JPG",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.6569831967353821,
+   "answer": "숭인근린공원",
+   "sec": 0.03173708915710449
+  },
+  {
+   "place": "삼청공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/82/3400082_image2_1.JPG",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.782650351524353,
+   "answer": "허준근린공원",
+   "sec": 0.020151138305664062
+  },
+  {
+   "place": "서울 석촌동 고분군",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/28/4129628_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7072553038597107,
+   "answer": "서울 석촌동 고분군",
+   "sec": 0.029856443405151367
+  },
+  {
+   "place": "서울 석촌동 고분군",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/4129626_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.6937907338142395,
+   "answer": "와룡공원",
+   "sec": 0.025582075119018555
+  },
+  {
+   "place": "서울숲",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/04/3511804_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7195554971694946,
+   "answer": "우남 이승만박사 동상",
+   "sec": 0.02374434471130371
+  },
+  {
+   "place": "서울숲",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/70/3359870_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7171010971069336,
+   "answer": "서리풀공원",
+   "sec": 0.017803668975830078
+  },
+  {
+   "place": "세빛섬",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/12/3515812_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.9147476553916931,
+   "answer": "세빛섬",
+   "sec": 0.025905609130859375
+  },
+  {
+   "place": "세빛섬",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/11/3515811_image2_1.jpg",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7188746333122253,
+   "answer": "세빛섬",
+   "sec": 0.0260009765625
+  },
+  {
+   "place": "신석구 사택 터",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3384999_image2_1.JPG",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7970867156982422,
+   "answer": "대한제국군 서울시가 전투지",
+   "sec": 0.018045902252197266
+  },
+  {
+   "place": "신석구 사택 터",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/00/3385000_image2_1.JPG",
+   "top1": true,
+   "top3": true,
+   "sim1": 0.7571635842323303,
+   "answer": "신석구 사택 터",
+   "sec": 0.02582406997680664
+  },
+  {
+   "place": "양천구어린이교통안전교육장",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/41/3399341_image2_1.JPG",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.710854172706604,
+   "answer": "은곡마을공원",
+   "sec": 0.021073102951049805
+  },
+  {
+   "place": "양천구어린이교통안전교육장",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/39/3399339_image2_1.JPG",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7450831532478333,
+   "answer": "허준근린공원",
+   "sec": 0.017535924911499023
+  },
+  {
+   "place": "오동근린공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/57/3540157_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.8285467624664307,
+   "answer": "서리풀공원",
+   "sec": 0.0237581729888916
+  },
+  {
+   "place": "오동근린공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/58/3540158_image2_1.jpg",
+   "top1": false,
+   "top3": false,
+   "sim1": 0.7786932587623596,
+   "answer": "효사정",
+   "sec": 0.021621227264404297
+  }
+ ],
+ "negatives": [
+  {
+   "place": "가덕도",
+   "sim1": 0.6482247114181519,
+   "answer": "한강"
+  },
+  {
+   "place": "가덕도 등대",
+   "sim1": 0.6165814399719238,
+   "answer": "금천구립독산도서관"
+  },
+  {
+   "place": "가덕도외양포전망대",
+   "sim1": 0.5491427183151245,
+   "answer": "장수마을"
+  },
+  {
+   "place": "가야공원",
+   "sim1": 0.8234742283821106,
+   "answer": "한솔근린공원"
+  },
+  {
+   "place": "가톨릭 특성화 거리",
+   "sim1": 0.7019600868225098,
+   "answer": "홍대 벽화거리"
+  },
+  {
+   "place": "감만시민부두",
+   "sim1": 0.568335235118866,
+   "answer": "거북선나루터(이촌 수상훈련장)"
+  },
+  {
+   "place": "감천사(부산)",
+   "sim1": 0.7674499750137329,
+   "answer": "삼청공원"
+  },
+  {
+   "place": "강서체육공원",
+   "sim1": 0.684961199760437,
+   "answer": "강동문화원"
+  },
+  {
+   "place": "개금벚꽃길",
+   "sim1": 0.6375930309295654,
+   "answer": "장수마을"
+  },
+  {
+   "place": "경상좌수영성지",
+   "sim1": 0.7397022247314453,
+   "answer": "오동근린공원"
+  },
+  {
+   "place": "고흐의 길",
+   "sim1": 0.7793211340904236,
+   "answer": "문래근린공원"
+  },
+  {
+   "place": "곰내연밭",
+   "sim1": 0.6719203591346741,
+   "answer": "천왕근린공원"
+  },
+  {
+   "place": "공수어촌체험마을",
+   "sim1": 0.6035333275794983,
+   "answer": "평창동 미술관 거리"
+  },
+  {
+   "place": "관음사(부산)",
+   "sim1": 0.8554582595825195,
+   "answer": "한국의집"
+  },
+  {
+   "place": "광복로패션거리",
+   "sim1": 0.7394646406173706,
+   "answer": "왕십리맛골목"
+  },
+  {
+   "place": "광안대교",
+   "sim1": 0.6059727668762207,
+   "answer": "한강"
+  },
+  {
+   "place": "광안리해변 테마거리",
+   "sim1": 0.6164835691452026,
+   "answer": "마포대교"
+  },
+  {
+   "place": "광안리해수욕장",
+   "sim1": 0.541070282459259,
+   "answer": "보라매공원"
+  },
+  {
+   "place": "구덕문화공원",
+   "sim1": 0.7320727109909058,
+   "answer": "신림계곡"
+  },
+  {
+   "place": "구상반려암 (부산 국가지질공원)",
+   "sim1": 0.5505662560462952,
+   "answer": "봉천동 마애미륵불좌상"
+  }
+ ]
+}

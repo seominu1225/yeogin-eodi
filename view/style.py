@@ -146,6 +146,17 @@ iframe[title="streamlit_folium.st_folium"] {{ border: 1px solid var(--border) !i
 .ye-note.ok {{ background: var(--ok-bg); color: var(--ok-text); }}
 .ye-note.warn {{ background: var(--warn-bg); color: var(--warn-text); }}
 .ye-note.info {{ background: var(--blue-soft); color: var(--text); }}
+/* 인스타 캡처 팁 (눈에 띄게: 강조색 왼쪽 띠 + 연한 강조 배경) */
+.ye-tip-insta {{ background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 10px;
+  padding: 10px 14px; margin: 10px 0 6px; color: var(--text); font-size: .9rem; line-height: 1.5; }}
+.ye-tip-insta b.ye-tip-head {{ color: var(--accent); font-size: .98rem; }}
+/* 위치를 못 찾았을 때 도움말 */
+.ye-help {{ background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }}
+.ye-help-title {{ font-weight: 700; color: var(--text); margin: 2px 0 6px; font-size: .92rem; }}
+.ye-help-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }}
+.ye-help-chips span {{ background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+  font-size: .8rem; color: var(--sub); }}
+.ye-help ol {{ margin: 0 0 0 1.1rem; padding: 0; color: var(--text); font-size: .86rem; line-height: 1.6; }}
 /* 번호 원 */
 .ye-num {{ display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
   border-radius: 50%; color: #fff; font-weight: 700; font-size: .85rem; flex-shrink: 0; }}
@@ -155,6 +166,7 @@ iframe[title="streamlit_folium.st_folium"] {{ border: 1px solid var(--border) !i
 .ye-strong {{ color: var(--text); font-weight: 700; }}
 .ye-thumb-empty {{ background: var(--empty); border-radius: 10px; width: 100%; aspect-ratio: 4/3;
   display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: .8rem; }}
+.ye-thumb-icon {{ font-size: 1.6rem; }}
 .ye-info-step {{ display: flex; gap: 12px; margin: 10px 0; }}
 .ye-info-step .ye-badge {{ min-width: 42px; text-align: center; padding: 6px 4px; border-radius: 8px; }}
 .ye-footer {{ color: var(--sub); font-size: .75rem; margin-top: 2.5rem; padding-top: .8rem;
@@ -201,6 +213,23 @@ def badge(text: str, kind: str = "") -> str:
 def num_badge(number: int, size: int = 26) -> str:
     return (f'<span class="ye-num" style="background:{marker_color(number)};width:{size}px;height:{size}px">'
             f"{number}</span>")
+
+
+INSTA_TIP_HTML = (
+    '<div class="ye-tip-insta"><b class="ye-tip-head">📸 인스타그램은 게시물 전체를 캡처하면 더 잘 찾아요</b><br>'
+    '게시자 이름 아래 <b>위치 태그</b>, <b>본문</b>의 📍 장소, <b>해시태그</b>까지 읽어서 장소를 찾아요. '
+    '사진만 잘라서 올리면 이 정보가 사라져요.</div>'
+)
+
+HARD_PHOTO_HELP_HTML = (
+    '<div class="ye-help"><div class="ye-help-title">🔎 이런 사진은 찾기 어려워요</div>'
+    '<div class="ye-help-chips"><span>☕ 카페·식당 내부</span><span>🍰 음식·음료</span>'
+    '<span>🌊 하늘·바다·숲 풍경</span><span>🏘️ 글자 없는 골목·실내</span><span>✂️ 위치 태그가 잘린 캡처</span></div>'
+    '<div class="ye-help-title">이렇게 해 보세요</div><ol>'
+    '<li>장소 이름이나 <b>동네 이름</b>만 알아도 아래 칸에 적어 주세요. 그 범위 안에서 다시 찾아요</li>'
+    '<li>인스타 게시물이면 <b>위치 태그가 보이게 게시물 전체</b>를 캡처해 다시 올려 주세요</li>'
+    '<li>아래 <b>직접 검색</b>으로 위치를 바로 정할 수도 있어요</li></ol></div>'
+)
 
 
 def note(text: str, kind: str = "info") -> str:
