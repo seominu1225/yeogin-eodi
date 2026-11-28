@@ -20,7 +20,11 @@ load_dotenv(ROOT_DIR / ".env")
 CACHE_DIR = ROOT_DIR / ".cache"
 DEMO_DIR = ROOT_DIR / "demo"
 # 데모 모드: 미리 분석한 결과와 API 응답 캐시 (scripts/build_demo.py가 만든다)
-DEMO_TRIP_PATH = Path(os.getenv("YEOGIN_DEMO_TRIP", str(DEMO_DIR / "cache" / "demo_trip.json")))
+def demo_trip_path() -> Path:
+    """데모 결과 파일 위치. 환경변수 YEOGIN_DEMO_TRIP으로 바꿀 수 있다 (테스트·화면 확인용)."""
+    return Path(os.getenv("YEOGIN_DEMO_TRIP") or DEMO_DIR / "cache" / "demo_trip.json")
+
+
 DEMO_API_CACHE = DEMO_DIR / "cache" / "api"
 ASSETS_DIR = ROOT_DIR / "assets"
 
@@ -81,6 +85,20 @@ TOUR_TYPE_NAMES = {
 REC_DEFAULT_RADIUS_KM = 1.0
 REC_MAX_PER_CATEGORY = 5
 WALK_KMH = 4.0               # 도보 평균 속도 (추정값 계산용)
+
+# ---------------------------------------------------------------
+# 이동 정보
+# ---------------------------------------------------------------
+# 카카오모빌리티 자동차 길찾기 (developers.kakaomobility.com/guide/navi-api/directions.html)
+KAKAO_NAVI_URL = "https://apis-navi.kakaomobility.com/v1/directions"
+# ODsay 대중교통 길찾기 (lab.odsay.com/guide/releaseReference)
+ODSAY_TRANSIT_URL = "https://api.odsay.com/v1/api/searchPubTransPathT"
+ODSAY_DAILY_LIMIT = 30       # 무료(Basic) 하루 호출 제한
+ODSAY_SAFETY_MARGIN = 2      # 제한에 가까워지면(28회) 미리 멈춘다
+USAGE_DIR = ROOT_DIR / "data" / "usage"
+NEAR_KM = 1.0                # 이보다 가까우면 도보만 추천하고 다른 API는 부르지 않는다
+DETOUR = 1.3                 # 직선거리 → 실제 길 거리 보정 배수
+SPEED_KMH = {"walk": 4.0, "transit": 15.0, "car": 40.0}  # 추정값 평균 속도
 
 # ---------------------------------------------------------------
 # 위치 찾기 설정

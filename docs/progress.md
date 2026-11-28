@@ -23,19 +23,39 @@
 - [x] core/serialize.py + 데모 모드 불러오기(오프라인 API), `?demo=1`
 - [x] 확인: AppTest(탭·버튼), 통합 테스트(사진→위치→추천→지도), Playwright 실제 업로드·OCR 실행·키 없음 안내
 
+### M3 — 장소 목록, 이동 정보, 내보내기, 데모 (브랜치 `feature/m3-travel`, M2 위에서 작업)
+- [x] travel/travel.py: TravelProvider, KakaoCarProvider, OdsayTransitProvider(+하루 호출 기록), EstimateProvider, TravelPlanner(가까운 구간 규칙, 추천, 실패 시 추정)
+- [x] 장소 목록 탭: 카드(번호·썸네일·구 단위 주소·메모), 위·아래 버튼, 순서 번호, 추천 장소 빼기, 총 직선거리·예상 시간, 점선 지도
+- [x] 이동 정보 탭: 구간 칩, 구간 요약, 수단 카드(추천·추정 배지), 가까운 구간 안내, 꺼진 수단 안내, 남은 ODsay 횟수, HTML 저장
+- [x] view/export.py: HTML 내보내기 (썸네일 내장·EXIF 제거, 지도 iframe, 출처)
+- [x] scripts/build_demo.py (예상 ODsay 호출 수 확인 후 실행), 데모 모드 전체 탭 오프라인 동작 테스트
+- [x] 출처 표기: 하단, TourAPI 카드, ODsay "powered by www.ODsay.com"
+- [x] tests/conftest.py: 테스트에서 외부 API 호출 차단
+
+### 14-1 완료 기준 점검 (M3 끝, 실제 API가 필요한 항목 제외)
+| 기능 | 상태 |
+| --- | --- |
+| 공통 | pytest 통과, 한국어 주석, 8-7 예외(10장 초과·깨진 파일·키 없음·1장만·중복 장소·도시 밖) 브라우저/AppTest 확인 |
+| 위치 찾기 | 가짜 데이터로 사용자 입력·GPS·OCR 경로·근거 배지·"위치가 달라요" 확인. **실제 사진·API로는 미확인** |
+| 주변 정보 | 4개 카테고리, 없으면 "주변에 없어요", 거리순, 내 장소에 추가 → 목록 반영 (가짜 데이터) |
+| 장소 목록 | 위·아래 버튼 → 지도 점선·이동 정보 구간이 함께 바뀜 (AppTest) |
+| 이어서 추가 | 새 사진만 분석, 기존 결과 유지, 새 구간만 조회, 삭제 정상 (단위·통합·브라우저) |
+| 이동 정보 | 켠 수단만, 가장 빠른 수단 추천, 1km 미만 도보만·API 미호출, 키 없음 → 추정값 (단위·AppTest) |
+| 데모 모드 | 네트워크 차단 상태에서 모든 탭 동작 (가짜 데이터로 만든 데모 파일로 확인). **실제 데모 데이터는 build_demo.py 실행 필요** |
+| 내보내기 | HTML에 장소·이동 정보·지도·출처 포함 (테스트) |
+| 출처 표기 | 화면 하단·HTML. README는 M4 |
+
 ## 지금 하는 작업
-- M3: 장소 목록 순서 변경, 이동 정보
+- M4: 디자인 다듬기, README 완성 (다크 모드는 대부분 완료)
 
 ## 남은 작업
-- M2: 화면 뼈대(사이드바·탭·테마·로고), 사진 올리기·이어서 추가, 위치 결과·수정, 주변 정보(TourAPI+카카오), 지도
-- M3: 장소 목록, 이동 정보(카카오모빌리티·ODsay·추정값), HTML 내보내기, 예외 처리, 출처 표기, 데모 모드·build_demo.py
 - M4: 다크 모드, 디자인 다듬기, README 완성
 - 확장: 이미지 유사도
 
 ## 막힌 문제
 - 실제 사진으로 위치 찾기·OCR 비교 실험을 못 함 (사진·API 키 없음) → 합성 샘플과 가짜 데이터로 대신 확인
 - TourAPI 응답 구조·오퍼레이션 이름(locationBasedList2)은 문서 사이트가 JS 전용이라 확인 못 함 → 키가 생기면 1회 호출로 확인
-- 카카오모빌리티 문서 주소가 404 → M3에서 다시 찾기
+- 카카오 약관 페이지가 404라 출처 표기 의무 미확인 → 하단에 "카카오" 출처는 표기함
 
 ## 사용자가 해야 할 일
 1. **API 키 발급 후 `.env` 작성** (`.env.example` 복사): KAKAO_REST_API_KEY, TOUR_API_KEY, ODSAY_API_KEY
@@ -45,7 +65,9 @@
 4. PaddleOCR·Tesseract도 비교하려면 설치: `pip install paddleocr paddlepaddle`, `pip install pytesseract` + Tesseract 프로그램(한국어 데이터)
 5. GitHub CLI(gh)가 없어 PR은 직접 만들어야 함 (아래 참고). 설치하면 `gh auth login` 후 Claude가 PR까지 만든다
 6. README의 팀원 이름 입력, CLAUDE.md의 최종 마감일 입력
+7. 키와 데모 사진이 준비되면 `python scripts/build_demo.py` 실행 (Claude에게 맡기면 예상 호출 수를 알리고 확인받은 뒤 실행)
 
 ## PR 대기 중인 브랜치
 - `feature/m1-locate` → main (푸시 완료 후 GitHub에서 "Compare & pull request")
 - `feature/m2-ui` → main (M1 브랜치 위에서 작업했으므로 M1 PR을 먼저 병합)
+- `feature/m3-travel` → main (M2 다음에 병합)
