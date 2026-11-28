@@ -53,8 +53,9 @@ class FakeTour:
     def ldong_codes(self, regn=None):
         return [{"code": "11", "name": "서울특별시"}] if regn is None else []
 
-    def area_based_all(self, regn, signgu, content_type, page_size=100):
+    def area_based_all(self, regn, signgu, content_type, page_size=100, max_pages=50):
         self.calls.append((content_type, page_size))
+        self.max_pages = max_pages
         if regn is None:                                             # 전국
             return self.items.get(content_type, []) + self.nation_extra.get(content_type, [])
         return self.items.get(content_type, []) if regn == "11" else []
@@ -310,3 +311,8 @@ def test_old_index_without_thumb_field_still_loads(tmp_path):
     (d / "refs.json").write_text(_json.dumps({"model": "fake-color", "refs": [
         {"content_id": "1", "name": "a", "lat": 1, "lng": 2, "address": "", "image_url": "u"}]}), encoding="utf-8")
     assert len(CityIndex.load("서울", tmp_path, "fake-color")) == 1
+
+
+def test_nation_list_page_cap_is_large_enough(matcher):
+    matcher.collect_refs(NATION)
+    assert matcher.tour.max_pages * 100 >= im.MAX_NATION_PHOTOS       # 50쪽(5,000곳)에서 잘리지 않는다

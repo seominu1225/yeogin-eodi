@@ -295,8 +295,11 @@ class ImageMatcher:
         refs: dict[str, RefPlace] = {}
         for ctype in REF_CONTENT_TYPES:
             if codes:
+                # 페이지 상한: 상한 사진 수를 다 받을 만큼 (전국 관광지는 1만 2천 곳이 넘어 50쪽으로는 모자랐다)
+                pages = limit // REF_ROWS_PER_CALL + 1
                 items = [it for regn, sg in codes
-                         for it in self.tour.area_based_all(regn, sg, ctype, page_size=REF_ROWS_PER_CALL)]
+                         for it in self.tour.area_based_all(regn, sg, ctype, page_size=REF_ROWS_PER_CALL,
+                                                            max_pages=pages)]
             else:  # 코드를 못 찾은 도시는 반경 검색으로 (빠지는 곳이 있을 수 있다)
                 center, radius_km = CITIES[city]
                 items = self.tour.location_based_all(center, int(radius_km * 1000), ctype, page_size=REF_ROWS_PER_CALL)
