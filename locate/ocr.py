@@ -42,15 +42,46 @@ class OcrEngine(ABC):
     def read(self, img: Image.Image) -> list[RawOcr]: ...
 
 
+_HANGUL_CHAR = re.compile(r"[가-힣]")
+
+
+def needs_english_pass(r: RawOcr) -> bool:
+    """한국어+영어 모델 결과 중 영어 문장(한글 없음, 영어 4글자 이상)이 있으면 영어 전용 모델로 다시 읽는다."""
+    return not _HANGUL_CHAR.search(r.text) and len(re.findall(r"[A-Za-z]", r.text)) >= 4
+
+
+def _overlap(a: tuple, b: tuple) -> float:
+    """두 글자 상자가 겹치는 정도 (작은 상자 넓이 기준 0~1)."""
+    w = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    h = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])) or 1.0
+    return w * h / small
+
+
+def merge_english_pass(base: list[RawOcr], english: list[RawOcr]) -> list[RawOcr]:
+    """영어 전용 모델 결과를 합친다: 같은 자리의 한글 없는 결과는 영어 모델 결과로 바꾸고, 한글이 있는 결과는 그대로 둔다."""
+    out = list(base)
+    for e in english:
+        if _HANGUL_CHAR.search(e.text) or len(e.text.strip()) < 3:
+            continue
+        same_spot = [b for b in out if _overlap(b.box, e.box) > 0.5]
+        if any(_HANGUL_CHAR.search(b.text) for b in same_spot):
+            continue                      # 한글 간판은 한국어 모델 결과를 믿는다
+        out = [b for b in out if b not in same_spot] + [e]
+    return out
+
+
 class EasyOcrEngine(OcrEngine):
     """EasyOCR (한국어+영어). Reader는 무거우므로 처음 쓸 때 한 번만 만든다."""
 
     name = "easyocr"
 
-    def __init__(self, langs: tuple[str, ...] = ("ko", "en"), gpu: bool = False):
+    def __init__(self, langs: tuple[str, ...] = ("ko", "en"), gpu: bool = False, english_pass: bool = True):
         self.langs = list(langs)
         self.gpu = gpu
+        self.english_pass = english_pass
         self._reader = None
+        self._en_reader = None
 
     def _get_reader(self):
         if self._reader is None:
@@ -59,8 +90,15 @@ class EasyOcrEngine(OcrEngine):
             self._reader = easyocr.Reader(self.langs, gpu=self.gpu, verbose=False)
         return self._reader
 
-    def read(self, img: Image.Image) -> list[RawOcr]:
-        results = self._get_reader().readtext(np.array(img.convert("RGB")))
+    def _get_en_reader(self):
+        if self._en_reader is None:
+            import easyocr
+
+            self._en_reader = easyocr.Reader(["en"], gpu=self.gpu, verbose=False)
+        return self._en_reader
+
+    @staticmethod
+    def _to_raws(results) -> list[RawOcr]:
         out = []
         for points, text, conf in results:
             xs = [p[0] for p in points]
@@ -68,6 +106,15 @@ class EasyOcrEngine(OcrEngine):
             box = (float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys)))
             out.append(RawOcr(str(text), float(conf), box))
         return out
+
+    def read(self, img: Image.Image) -> list[RawOcr]:
+        arr = np.array(img.convert("RGB"))
+        raws = self._to_raws(self._get_reader().readtext(arr))
+        # 영어 글자가 보이면 영어 전용 모델로 한 번 더 읽는다 (영상 자막처럼 테두리 있는 영어 문장을 한국어+영어 모델은
+        # "Weffinally mmadefftoGamcheon"처럼 붙여 읽고 신뢰도도 낮다. 실측: docs/dev_log.md)
+        if self.english_pass and any(needs_english_pass(r) for r in raws):
+            raws = merge_english_pass(raws, self._to_raws(self._get_en_reader().readtext(arr)))
+        return raws
 
 
 def prepare_image(img: Image.Image, max_side: int = OCR_MAX_SIDE) -> Image.Image:
@@ -261,6 +308,8 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
             continue
         if _ONLY_DIGITS_SYMBOLS.match(text):
             continue
+        if not _HANGUL_CHAR.search(text) and len(re.findall(r"[A-Za-z]", text)) < 3:
+            continue  # 영어 1~2글자("SO", "N")는 잡음이거나 너무 짧아 엉뚱한 곳이 나온다 (실제: 자막 "so good" → '소')
         if insta and is_ui_text(text):
             continue
         if any(wm in _normalize(text) for wm in WATERMARK_WORDS):
