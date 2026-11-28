@@ -6,7 +6,8 @@
 3. clean_ocr_results()로 쓸모없는 글자를 버리고 장소 이름일 가능성(priority)을 매긴다
    - 신뢰도 0.4 미만, 2글자 미만, 숫자·기호만 있는 글자 제거
    - 박스가 큰 글자(간판)일수록 높은 점수
-   - 인스타그램 캡처면: 위쪽 위치 태그·해시태그에 높은 점수, 좋아요·버튼 같은 UI 글자 제거
+   - 인스타그램 캡처면: 위쪽 위치 태그, 본문의 📍·"위치:" 뒤 글자, 장소 끝말(궁·타워·해수욕장…)로 끝나는 낱말,
+     해시태그에 높은 점수. #서울여행 #데일리 같은 흔한 해시태그와 게시자 이름은 낮은 점수, 좋아요·버튼 같은 UI 글자는 제거
 
 OCR 엔진은 OcrEngine 인터페이스 뒤에 숨겨 두어, 비교 실험 결과에 따라 바꿀 수 있게 했다.
 """
@@ -89,6 +90,7 @@ INSTA_UI_WORDS = {
     "인기게시물", "최근게시물", "회원님을위한추천", "추천게시물", "광고", "sponsored",
     "instagram", "follow", "following", "likes", "like", "comments", "comment", "share",
     "seemore", "more", "reply", "viewallcomments", "liked", "likedby", "seetranslation",
+    "원본오디오", "originalaudio", "오디오", "suggestedforyou", "회원님을위한추천게시물", "번역", "숨기기", "수정됨",
 }
 # "3시간 전", "5분", "2일 전", "1,234명", "좋아요 120개", "11월 3일" 같은 UI 패턴
 INSTA_UI_PATTERNS = [
@@ -102,6 +104,24 @@ INSTA_UI_PATTERNS = [
     re.compile(r"^(view all|liked by|see translation)", re.I),
     re.compile(r"님\s*외\s*[\d,]+\s*명"),  # "○○님 외 120명이 좋아합니다"
 ]
+# 장소 이름 끝에 잘 붙는 말 (본문·해시태그에서 장소 이름 후보를 고를 때)
+PLACE_SUFFIXES = (
+    "궁", "타워", "공원", "해수욕장", "해변", "박물관", "미술관", "전시관", "기념관", "시장", "거리", "마을", "골목",
+    "사", "사찰", "성당", "교회", "산", "봉", "호수", "저수지", "계곡", "폭포", "섬", "항", "포구", "등대", "다리", "대교",
+    "전망대", "랜드", "월드", "파크", "몰", "아울렛", "백화점", "역", "터미널", "카페", "베이커리", "식당", "한옥",
+    "수목원", "식물원", "동물원", "아쿠아리움", "숲", "길", "광장", "성", "문", "정원", "온천", "스키장", "캠핑장",
+)
+# 장소가 아닌 흔한 해시태그 끝말 (#서울여행 #카페스타그램 #데일리 같은 것) → 검색 순위를 낮춘다
+GENERIC_TAG_SUFFIXES = (
+    "스타그램", "그램", "맛집", "맛집투어", "여행", "여행지", "데이트", "데이트코스", "일상", "데일리", "추천", "핫플", "핫플레이스",
+    "투어", "나들이", "감성", "맞팔", "선팔", "소통", "좋아요", "팔로우", "먹방", "주말", "휴가", "여름", "겨울", "봄", "가을",
+    "코스", "가볼만한곳", "가볼만한곳추천", "카페투어", "카페추천", "브이로그", "vlog", "ootd", "daily", "travel", "trip",
+)
+# 본문에서 장소를 직접 가리키는 표시: "📍어니언 성수", "위치: 감천문화마을", "장소 - 경복궁"
+_PIN_PATTERN = re.compile(r"(?:📍|📌|🗺️?|(?<![가-힣])(?:위치|장소|주소|location)\s*[:：\-]?)\s*(.+)", re.I)
+# 본문 속 장소 이름 같은 낱말 (공백으로 나눈 낱말 중 PLACE_SUFFIXES로 끝나는 3글자 이상)
+_WORD = re.compile(r"[0-9A-Za-z가-힣&]+")
+
 # 숫자·기호만 있는 글자 (전화번호, 가격, 시간 등)
 _ONLY_DIGITS_SYMBOLS = re.compile(r"^[\d\W_]+$")
 _HASHTAG = re.compile(r"#([0-9A-Za-z가-힣_]{2,})")
@@ -117,6 +137,34 @@ def is_ui_text(text: str) -> bool:
     if norm in INSTA_UI_WORDS:
         return True
     return any(p.search(text.strip()) for p in INSTA_UI_PATTERNS)
+
+
+def is_generic_tag(tag: str) -> bool:
+    """#서울여행, #카페스타그램, #데일리 처럼 장소 이름이 아닌 흔한 해시태그인지."""
+    t = _normalize(tag).lstrip("#")
+    return any(t == s or t.endswith(s) for s in GENERIC_TAG_SUFFIXES)
+
+
+def has_place_suffix(word: str) -> bool:
+    """'경복궁', '남산타워', '해운대해수욕장'처럼 장소 이름 끝말로 끝나는지 (3글자 이상)."""
+    w = _normalize(word)
+    return len(w) >= 3 and any(w.endswith(s) for s in PLACE_SUFFIXES)
+
+
+def caption_place_words(text: str) -> list[str]:
+    """본문 한 줄에서 장소 이름 같은 부분을 골라낸다.
+    - 📍·'위치:' 뒤의 글자는 통째로 (예: '📍 카페 어니언 성수' → '카페 어니언 성수')
+    - 그 밖에는 장소 끝말로 끝나는 낱말 (예: '오늘은 경복궁 산책' → '경복궁')"""
+    found: list[str] = []
+    m = _PIN_PATTERN.search(text)
+    if m:
+        pinned = _HASHTAG.sub("", m.group(1)).strip(" ·,.!~")
+        if len(pinned.replace(" ", "")) >= 2:
+            found.append(pinned[:30])
+    for w in _WORD.findall(_HASHTAG.sub(" ", text)):
+        if has_place_suffix(w) and not is_generic_tag(w) and w not in found:
+            found.append(w)
+    return found
 
 
 def looks_like_instagram(raws: list[RawOcr], img_size: tuple[int, int]) -> bool:
@@ -141,29 +189,54 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
     insta = looks_like_instagram(raws, img_size)
     img_area = max(w * h, 1)
 
-    # 인스타 위치 태그 찾기: 화면 위쪽 25% 안의 줄들을 위에서부터 보면
-    # "게시자 이름" 바로 아래 줄이 위치 태그다.
+    # 인스타 위치 태그 찾기: 화면 위쪽 30% 안의 줄들을 위에서부터 보면
+    # 첫 줄은 "게시자 이름", 그 바로 아래 줄이 위치 태그다. ("팔로우"·"Sponsored" 같은 UI 글자는 건너뛴다)
     top_lines = sorted(
-        [r for r in raws if r.box[1] < h * 0.25 and not is_ui_text(r.text)],
+        [r for r in raws if r.box[1] < h * 0.3 and not is_ui_text(r.text)],
         key=lambda r: r.box[1],
     )
     location_tag_ids = set()
+    user_ids = set()
+    username = ""
     if insta and len(top_lines) >= 2:
         first = top_lines[0]
+        user_ids.add(id(first))
+        username = _normalize(first.text)
+        line_h = max(first.box[3] - first.box[1], 1)
         for r in top_lines[1:]:
-            # 이름 줄 바로 아래(줄 높이의 3배 이내), 왼쪽 정렬이 비슷한 줄
-            line_h = first.box[3] - first.box[1]
-            if 0 < r.box[1] - first.box[1] <= max(line_h * 3, h * 0.05) and abs(r.box[0] - first.box[0]) < w * 0.1:
+            gap = r.box[1] - first.box[1]
+            if gap <= 0 or gap > max(line_h * 3.5, h * 0.06):
+                continue
+            # 이름 줄과 왼쪽이 비슷하게 맞춰진 줄 (프로필 사진 오른쪽에 이름·위치가 세로로 놓인다)
+            if abs(r.box[0] - first.box[0]) < w * 0.15:
                 location_tag_ids.add(id(r))
                 break
 
-    # 본문 중간의 해시태그("가을 나들이 #서울여행 #고궁")는 따로 떼어 해시태그 후보로 만든다
+    # 본문에서 장소를 가리키는 부분을 따로 떼어 후보로 만든다
+    # - 해시태그: "가을 나들이 #서울여행 #고궁" → "#서울여행", "#고궁"
+    # - 📍·위치: 뒤의 글자, 장소 끝말(궁·타워·해수욕장…)로 끝나는 낱말: "오늘은 경복궁 산책" → "경복궁"
     split: list[RawOcr] = []
+    extra_kind: dict[int, str] = {}
+    drop_ids: set[int] = set()
     for r in raws:
-        tags = _HASHTAG.findall(r.text)
-        if insta and tags and not r.text.strip().startswith("#"):
+        if not insta or id(r) in user_ids or id(r) in location_tag_ids:
+            continue
+        body = r.text.strip()
+        if username and _normalize(body).startswith(username):   # 본문 첫 줄은 "게시자이름 본문…"
+            body = body[len(body.split()[0]):].strip() if body.split() else body
+        tags = _HASHTAG.findall(body)
+        if tags and (not body.startswith("#") or len(tags) > 1):
             split.extend(RawOcr("#" + t, r.confidence, r.box) for t in tags)
-    raws = list(raws) + split
+            if body.startswith("#"):
+                drop_ids.add(id(r))      # "#서울여행 #해운대해수욕장" 줄 자체는 버리고 낱개 해시태그만 쓴다
+        if not body.startswith("#"):
+            for word in caption_place_words(body):
+                if _normalize(word) == _normalize(body):
+                    continue  # 줄 전체가 그 낱말이면 원래 줄로 충분
+                extra = RawOcr(word, r.confidence, r.box)
+                extra_kind[id(extra)] = "insta_pin" if _PIN_PATTERN.search(body) and body.find(word) > 0 else "caption_place"
+                split.append(extra)
+    raws = [r for r in raws if id(r) not in drop_ids] + split
 
     results: list[OcrText] = []
     for r in raws:
@@ -188,8 +261,17 @@ def clean_ocr_results(raws: list[RawOcr], img_size: tuple[int, int]) -> list[Ocr
         if insta:
             if id(r) in location_tag_ids:
                 priority, kind = 100 + r.confidence, "insta_location"
+            elif id(r) in user_ids:
+                priority, kind = 5 + r.confidence, "insta_user"          # 게시자 이름은 장소가 아닐 때가 많다
+            elif extra_kind.get(id(r)) == "insta_pin":
+                priority, kind = 95 + r.confidence, "insta_pin"          # 📍·위치: 로 직접 적은 장소
+            elif extra_kind.get(id(r)) == "caption_place":
+                priority, kind = 75 + r.confidence * 10, "caption_place"
+            elif is_hashtag and is_generic_tag(text):
+                priority, kind = 40 + r.confidence * 10, "hashtag_generic"  # #서울여행 #데일리 → 뒤로
             elif is_hashtag:
-                priority, kind = 70 + r.confidence * 10, "hashtag"
+                bonus = 8 if has_place_suffix(text) else 0                 # #경복궁 #해운대해수욕장 → 앞으로
+                priority, kind = 70 + bonus + r.confidence * 10, "hashtag"
             elif r.box[1] > h * 0.6:
                 priority += 15  # 본문(사진 아래 글)은 장소 이름이 나올 수 있다
         results.append(OcrText(text, r.confidence, r.box, kind, round(priority, 2)))
