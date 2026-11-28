@@ -43,8 +43,69 @@ class TourApiClient:
         self.service_key = urllib.parse.unquote(key) if "%" in key else key
         self.cache = cache or DiskCache()
         self.timeout = timeout
+        self.last_total: Optional[int] = None  # 마지막 조회의 전체 건수 (totalCount)
 
-    def location_based(self, center: Coord, radius_m: int, content_type: str, rows: int = 10) -> list[dict]:
+    def location_based_all(self, center: Coord, radius_m: int, content_type: str, page_size: int = 100,
+                           max_pages: int = 50) -> list[dict]:
+        """(확장) 반경 안의 항목을 페이지를 넘기며 전부 받는다. 호출 수 = ceil(전체 건수 / page_size)."""
+        out: list[dict] = []
+        for page in range(1, max_pages + 1):
+            items = self.location_based(center, radius_m, content_type, rows=page_size, page=page)
+            out.extend(items)
+            total = self.last_total if self.last_total is not None else len(out)
+            if not items or len(out) >= total:
+                break
+        return out
+
+    # ---------- (확장) 이미지 유사도용: 지역 코드로 대표 사진이 있는 곳 전부 ----------
+    # TourAPI v2(KorService2)는 예전 지역코드(areacode)가 빈 항목이 많고(예: 경복궁), 반경 검색에서도 빠진다
+    # (2026-11-28 실제 응답 확인, docs/dev_log.md). 그래서 법정동 코드(lDongRegnCd·lDongSignguCd)로 조회한다.
+    def _get_items(self, op: str, params: dict) -> list[dict]:
+        cache_params = {"op": op, **params}
+        total_key = {"op": op + ":total", **params}
+        cached = self.cache.get("tourapi", cache_params)
+        if cached is not None:
+            self.last_total = self.cache.get("tourapi", total_key)
+            return cached
+        if self.offline:
+            raise ApiError("offline", self.API_NAME)
+        if not self.service_key:
+            raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
+        try:
+            res = requests.get(f"{TOUR_API_BASE}/{op}", params={"serviceKey": self.service_key, **params},
+                               timeout=self.timeout)
+        except requests.RequestException as e:
+            raise ApiError("network", self.API_NAME, str(e)) from e
+        items = self._parse(res)
+        self.cache.set("tourapi", cache_params, items)
+        self.cache.set("tourapi", total_key, self.last_total)
+        return items
+
+    def ldong_codes(self, regn_code: Optional[str] = None) -> list[dict]:
+        """법정동 코드 목록 (ldongCode2). regn_code가 없으면 시·도, 있으면 그 안의 시·군·구. [{code, name}]"""
+        params = {"MobileOS": "ETC", "MobileApp": TOUR_APP_NAME, "_type": "json", "numOfRows": 300, "pageNo": 1}
+        if regn_code:
+            params["lDongRegnCd"] = regn_code
+        return self._get_items("ldongCode2", params)
+
+    def area_based_all(self, regn_code: str, signgu_code: Optional[str], content_type: str,
+                       page_size: int = 100, max_pages: int = 50) -> list[dict]:
+        """지역(법정동 코드) 안의 대표 사진이 있는 항목 전부 (arrange=O: 사진 있는 것만, 제목순)."""
+        out: list[dict] = []
+        for page in range(1, max_pages + 1):
+            params = {"MobileOS": "ETC", "MobileApp": TOUR_APP_NAME, "_type": "json", "contentTypeId": content_type,
+                      "lDongRegnCd": regn_code, "arrange": "O", "numOfRows": page_size, "pageNo": page}
+            if signgu_code:
+                params["lDongSignguCd"] = signgu_code
+            items = self._get_items("areaBasedList2", params)
+            out.extend(items)
+            total = self.last_total if self.last_total is not None else len(out)
+            if not items or len(out) >= total:
+                break
+        return out
+
+    def location_based(self, center: Coord, radius_m: int, content_type: str, rows: int = 10,
+                       page: int = 1) -> list[dict]:
         params = {
             "MobileOS": "ETC",
             "MobileApp": TOUR_APP_NAME,
@@ -55,11 +116,13 @@ class TourApiClient:
             "contentTypeId": content_type,
             "arrange": "E",  # 거리순
             "numOfRows": rows,
-            "pageNo": 1,
+            "pageNo": page,
         }
         cache_params = {"op": TOUR_LOCATION_OP, **params}
         cached = self.cache.get("tourapi", cache_params)
+        total_key = {"op": TOUR_LOCATION_OP + ":total", **params}
         if cached is not None:
+            self.last_total = self.cache.get("tourapi", total_key)
             return cached
         if self.offline:
             raise ApiError("offline", self.API_NAME)
@@ -75,6 +138,7 @@ class TourApiClient:
             raise ApiError("network", self.API_NAME, str(e)) from e
         items = self._parse(res)
         self.cache.set("tourapi", cache_params, items)
+        self.cache.set("tourapi", total_key, self.last_total)
         return items
 
     def _parse(self, res: requests.Response) -> list[dict]:
@@ -89,6 +153,10 @@ class TourApiClient:
         except ValueError:
             raise ApiError("unknown", self.API_NAME, f"HTTP {res.status_code}: {text[:200]}")
         header = data.get("response", {}).get("header", {})
+        try:  # 전체 건수 (페이지 넘기기용)
+            self.last_total = int(data.get("response", {}).get("body", {}).get("totalCount"))
+        except (TypeError, ValueError):
+            self.last_total = None
         if header.get("resultCode") not in (None, "0000", "00"):
             raise ApiError("unknown", self.API_NAME, f"{header.get('resultCode')} {header.get('resultMsg')}")
         items = data.get("response", {}).get("body", {}).get("items")

@@ -24,9 +24,9 @@ import requests
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from core.config import CITIES, TOUR_API_BASE, TOUR_APP_NAME  # noqa: E402
+from core.config import TOUR_API_BASE, TOUR_APP_NAME  # noqa: E402
 from locate.image_match import (MATCH_TOP_K, ImageMatcher, OpenClipEmbedder, fetch_image,  # noqa: E402
-                                ref_from_tour_item)
+                                ref_from_tour_item, resolve_city_codes)
 from recommend.nearby import TourApiClient  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "results"
@@ -54,6 +54,8 @@ def main() -> None:
     ap.add_argument("--places", type=int, default=20, help="양성 질의를 만들 장소 수 (detailImage2 호출 수)")
     ap.add_argument("--per-place", type=int, default=2, help="장소마다 쓸 다른 사진 수")
     ap.add_argument("--negatives", type=int, default=20, help="다른 도시 음성 사진 수")
+    ap.add_argument("--must", default="경복궁,롯데월드 어드벤처,롯데월드타워&롯데월드몰,롯데월드타워 서울스카이",
+                    help="양성 질의에 꼭 넣을 장소 (쉼표로 구분)")
     args = ap.parse_args()
 
     tour = TourApiClient()
@@ -68,7 +70,11 @@ def main() -> None:
 
     # --- 양성 ---
     positives = []
-    for ref in idx.refs[: args.places]:
+    must = [n.strip() for n in args.must.split(",") if n.strip()]
+    chosen = [r for r in idx.refs if r.name in must]
+    step = max(len(idx.refs) // max(args.places, 1), 1)  # 나머지는 목록 전체에서 고르게
+    chosen += [r for r in idx.refs[::step] if r not in chosen][: max(args.places - len(chosen), 0)]
+    for ref in chosen:
         try:
             items = detail_images(tour, ref.content_id)
         except Exception as e:  # noqa: BLE001
@@ -92,8 +98,12 @@ def main() -> None:
 
     # --- 음성 (다른 도시) ---
     negatives = []
-    center, radius = CITIES[args.neg_city]
-    for item in tour.location_based(center, int(radius * 1000), "12", rows=args.negatives):
+    regn, sg = resolve_city_codes(tour, args.neg_city)[0]
+    params = {"MobileOS": "ETC", "MobileApp": TOUR_APP_NAME, "_type": "json", "contentTypeId": "12",
+              "lDongRegnCd": regn, "arrange": "O", "numOfRows": args.negatives, "pageNo": 1}
+    if sg:
+        params["lDongSignguCd"] = sg
+    for item in tour._get_items("areaBasedList2", params):
         ref = ref_from_tour_item(item)
         if not ref:
             continue

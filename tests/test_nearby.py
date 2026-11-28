@@ -118,3 +118,34 @@ def test_tour_client_xml_key_error(tmp_path, monkeypatch):
     with pytest.raises(ApiError) as e:
         TourApiClient("k", cache=DiskCache(tmp_path)).location_based(Coord(37.5, 127.1), 1000, "12")
     assert e.value.kind == "invalid_key"
+
+
+def test_location_based_all_pages_until_total(tmp_path, monkeypatch):
+    # (확장) 대표 사진 모으기: totalCount만큼 페이지를 넘기며 받는다
+    from core.cache import DiskCache
+    from recommend import nearby as nb
+
+    pages = []
+
+    class R:
+        status_code, text = 200, "ok"
+
+        def __init__(self, page):
+            self.page = page
+
+        def json(self):
+            n = 100 if self.page < 3 else 30
+            items = [{"contentid": f"{self.page}-{i}"} for i in range(n)]
+            return {"response": {"header": {"resultCode": "0000"},
+                                 "body": {"totalCount": 230, "items": {"item": items}}}}
+
+    def fake_get(url, params, timeout):
+        pages.append(params["pageNo"])
+        return R(params["pageNo"])
+
+    monkeypatch.setattr(nb.requests, "get", fake_get)
+    client = nb.TourApiClient(service_key="k", cache=DiskCache(tmp_path))
+    items = client.location_based_all(nb.Coord(37.5, 127.0), 20000, "12", page_size=100)
+    assert len(items) == 230 and pages == [1, 2, 3]
+    again = nb.TourApiClient(service_key="k", cache=DiskCache(tmp_path)).location_based_all(nb.Coord(37.5, 127.0), 20000, "12")
+    assert len(again) == 230 and pages == [1, 2, 3]          # 두 번째는 캐시 (총 건수도 캐시)

@@ -48,9 +48,12 @@ class FakeTour:
                    tour_item("4", "끊긴 링크", "broken", ctype="14")],
         }
 
-    def location_based(self, center, radius_m, content_type, rows=10):
-        self.calls.append((content_type, rows))
-        return self.items.get(content_type, [])
+    def ldong_codes(self, regn=None):
+        return [{"code": "11", "name": "서울특별시"}] if regn is None else []
+
+    def area_based_all(self, regn, signgu, content_type, page_size=100):
+        self.calls.append((content_type, page_size))
+        return self.items.get(content_type, []) if regn == "11" else []
 
 
 def loader(url):
@@ -176,3 +179,39 @@ def test_image_step_not_used_when_earlier_step_succeeds(matcher):
     s = FakeSearcher(keyword={"롯데월드": [LOTTE_WORLD]})
     r = Locator(s, FakeOcr([]), TripArea(city="서울"), image_matcher=matcher).locate(photo("롯데월드"), color_img(RED))
     assert r.place.basis == "user" and matcher.embedder.calls == before
+
+
+class CodeTour:
+    def __init__(self):
+        self.asked = []
+
+    def ldong_codes(self, regn=None):
+        self.asked.append(regn)
+        if regn is None:
+            return [{"code": "11", "name": "서울특별시"}, {"code": "36110", "name": "세종특별자치시"},
+                    {"code": "12", "name": "전남광주통합특별시"}, {"code": "41", "name": "경기도"}]
+        return {"41": [{"code": "110", "name": "수원시"}, {"code": "111", "name": "수원시 장안구"},
+                       {"code": "130", "name": "성남시"}],
+                "12": [{"code": "140", "name": "광주광역시 동구"}]}.get(regn, [])
+
+
+def test_resolve_city_codes():
+    tour = CodeTour()
+    assert im.resolve_city_codes(tour, "서울") == [("11", None)]
+    assert im.resolve_city_codes(tour, "세종") == [("36", "110")]
+    assert im.resolve_city_codes(tour, "수원") == [("41", "110"), ("41", "111")]
+    assert im.resolve_city_codes(tour, "광주") == [("12", "140")]
+    assert im.resolve_city_codes(tour, "통영") == []
+
+
+def test_build_streams_in_batches(tmp_path):
+    # 사진은 batch장씩 받아 바로 임베딩 (한꺼번에 메모리에 쌓지 않는다)
+    tour = FakeTour()
+    tour.items["12"] = [tour_item(f"r{i}", f"곳{i}", "red") for i in range(10)]
+    emb = ColorEmbedder()
+    sizes = []
+    orig = emb.embed
+    emb.embed = lambda imgs: (sizes.append(len(imgs)), orig(imgs))[1]
+    m = ImageMatcher(emb, tour, root=tmp_path, image_loader=loader)
+    idx, _ = m.build_index("서울", batch=4)
+    assert max(sizes) <= 4 and len(idx) == 11

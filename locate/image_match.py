@@ -17,6 +17,7 @@ from __future__ import annotations
 import io
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -35,8 +36,8 @@ MODEL_DOWNLOAD_MB = 605              # Hugging Face laion/CLIP-ViT-B-32-laion2B-
 
 INDEX_DIR = DATA_DIR / "image_index"  # .gitignore (임베딩 캐시)
 REF_CONTENT_TYPES = ("12", "14")      # TourAPI 관광지, 문화시설 (랜드마크가 있는 곳)
-REF_ROWS_PER_CALL = 100
-MAX_REF_PHOTOS = 100                  # 도시당 내려받을 대표 사진 최대 개수
+REF_ROWS_PER_CALL = 100              # TourAPI 한 번에 받는 건수 (페이지를 넘기며 전부 받는다)
+MAX_REF_PHOTOS = 2000                 # 안전 상한: 대표 사진이 있는 관광지·문화시설은 전부 쓰되, 이 이상은 자른다
 MATCH_TOP_K = 3
 # 코사인 유사도 기준값. 이보다 낮으면 후보를 보여주지 않는다.
 # 실제 대표 사진으로 잰 결과(docs/dev_log.md)에 맞춰 정한다.
@@ -230,19 +231,6 @@ def fetch_image(url: str, timeout: float = 15.0) -> Image.Image:
     return img.convert("RGB")
 
 
-@dataclass
-class BuildPlan:
-    """실행 전에 사용자에게 알려줄 예상치."""
-    city: str
-    tour_calls: int
-    max_photos: int
-    model_mb: int
-
-
-def plan_build(city: str) -> BuildPlan:
-    return BuildPlan(city, tour_calls=len(REF_CONTENT_TYPES), max_photos=MAX_REF_PHOTOS, model_mb=MODEL_DOWNLOAD_MB)
-
-
 class ImageMatcher:
     """도시별 인덱스를 만들고(한 번만), 사진과 가장 비슷한 관광지를 찾는다."""
 
@@ -266,44 +254,58 @@ class ImageMatcher:
         return self._indexes[city]
 
     def collect_refs(self, city: str, limit: int = MAX_REF_PHOTOS) -> list[RefPlace]:
-        """TourAPI에서 그 도시의 관광지·문화시설 중 대표 사진이 있는 곳을 모은다."""
+        """TourAPI에서 그 도시의 관광지·문화시설 중 대표 사진이 있는 곳을 모두 모은다 (상한 limit)."""
         if city not in CITIES:
             raise ValueError(f"알 수 없는 도시: {city}")
-        center, radius_km = CITIES[city]
+        codes = resolve_city_codes(self.tour, city)
         refs: dict[str, RefPlace] = {}
         for ctype in REF_CONTENT_TYPES:
-            items = self.tour.location_based(center, int(radius_km * 1000), ctype, rows=REF_ROWS_PER_CALL)
+            if codes:
+                items = [it for regn, sg in codes
+                         for it in self.tour.area_based_all(regn, sg, ctype, page_size=REF_ROWS_PER_CALL)]
+            else:  # 코드를 못 찾은 도시는 반경 검색으로 (빠지는 곳이 있을 수 있다)
+                center, radius_km = CITIES[city]
+                items = self.tour.location_based_all(center, int(radius_km * 1000), ctype, page_size=REF_ROWS_PER_CALL)
             for item in items:
                 ref = ref_from_tour_item(item)
                 if ref and ref.content_id not in refs:
                     refs[ref.content_id] = ref
-        # 관광지·문화시설을 번갈아 넣어 한쪽으로 치우치지 않게 자른다 (TourAPI가 거리순으로 준다)
+        # 관광지·문화시설을 번갈아 넣어, 상한에 걸려도 한쪽으로 치우치지 않게 한다
         by_type = [[r for r in refs.values() if r.content_type == t] for t in REF_CONTENT_TYPES]
         mixed = [r for group in _interleave(by_type) for r in group]
         others = [r for r in refs.values() if r.content_type not in REF_CONTENT_TYPES]
         return (mixed + others)[:limit]
 
+    def _safe_load(self, ref: RefPlace) -> Optional[Image.Image]:
+        """대표 사진 한 장을 메모리로 받아 작게 줄인다 (모델 입력은 224px라 충분). 실패하면 None."""
+        try:
+            img = self.image_loader(ref.image_url)
+            img.thumbnail((448, 448))
+            return img
+        except Exception:  # 끊긴 링크 등은 그 사진만 건너뛴다
+            return None
+
     def build_index(self, city: str, progress: Callable[[float, str], None] = lambda f, m: None,
-                    limit: int = MAX_REF_PHOTOS) -> tuple[CityIndex, list[str]]:
-        """도시 인덱스를 처음 만든다. (인덱스, 건너뛴 사진 안내) 반환. 실패한 사진만 건너뛴다."""
+                    limit: int = MAX_REF_PHOTOS, workers: int = 8, batch: int = 32) -> tuple[CityIndex, list[str]]:
+        """도시 인덱스를 처음 만든다. (인덱스, 사진을 못 받은 곳) 반환.
+        사진은 batch장씩 받아(동시에 workers개) 바로 임베딩하고 버린다 — 수천 장도 메모리에 쌓이지 않는다."""
         progress(0.0, "관광지 목록을 불러오는 중")
         refs = self.collect_refs(city, limit)
         kept: list[RefPlace] = []
-        images: list[Image.Image] = []
+        vecs: list[np.ndarray] = []
         skipped: list[str] = []
-        for i, ref in enumerate(refs, start=1):
-            progress(0.05 + 0.65 * i / max(len(refs), 1), f"대표 사진 받는 중 ({i}/{len(refs)})")
-            try:
-                images.append(self.image_loader(ref.image_url))
-                kept.append(ref)
-            except Exception:  # 끊긴 링크 등은 그 사진만 건너뛴다
-                skipped.append(ref.name)
-        vecs = []
-        batch = 16
-        for i in range(0, len(images), batch):
-            progress(0.7 + 0.28 * min(i + batch, len(images)) / max(len(images), 1),
-                     f"사진 모양 계산 중 ({min(i + batch, len(images))}/{len(images)})")
-            vecs.append(self.embedder.embed(images[i:i + batch]))
+        total = max(len(refs), 1)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for start in range(0, len(refs), batch):
+                chunk = refs[start:start + batch]
+                imgs = list(pool.map(self._safe_load, chunk))
+                ok = [(r, img) for r, img in zip(chunk, imgs) if img is not None]
+                skipped += [r.name for r, img in zip(chunk, imgs) if img is None]
+                if ok:
+                    vecs.append(self.embedder.embed([img for _, img in ok]))
+                    kept += [r for r, _ in ok]
+                done = start + len(chunk)
+                progress(0.03 + 0.95 * done / total, f"사진 모양 계산 중 (대표 사진 {done}/{len(refs)})")
         vectors = np.concatenate(vecs) if vecs else np.zeros((0, 1), "float32")
         idx = CityIndex(kept, vectors, self.embedder.name)
         idx.save(city, self.root)
@@ -316,6 +318,35 @@ class ImageMatcher:
         if idx is None or not len(idx):
             return []
         return idx.search(self.embedder.embed([image]), k)
+
+
+# 법정동 코드표(ldongCode2)에서 시·도 이름으로 바로 안 찾아지는 도시는 이 시·도 안의 시·군·구에서 찾는다.
+# 코드는 2026-11-28 ldongCode2 실제 응답으로 확인 (광주·전남은 "전남광주통합특별시" 12로 바뀌어 있었다)
+CITY_PROVINCE_HINT = {
+    "광주": ("12",), "여수": ("12", "46"), "수원": ("41",), "춘천": ("51",), "강릉": ("51",), "속초": ("51",),
+    "전주": ("52",), "경주": ("47",), "포항": ("47",), "통영": ("48",), "제주": ("50",), "서귀포": ("50",),
+}
+
+
+def resolve_city_codes(tour, city: str) -> list[tuple[str, Optional[str]]]:
+    """도시 이름 → [(시·도 코드, 시·군·구 코드 또는 None)]. 못 찾으면 []."""
+    try:
+        provinces = tour.ldong_codes()
+    except Exception:
+        return []
+    for p in provinces:
+        code, name = str(p.get("code", "")), str(p.get("name", ""))
+        if name.startswith(city):
+            return [(code[:2], code[2:])] if len(code) == 5 else [(code, None)]  # 세종은 5자리(36110)
+    for regn in CITY_PROVINCE_HINT.get(city, ()):
+        try:
+            subs = tour.ldong_codes(regn)
+        except Exception:
+            continue
+        found = [str(s.get("code")) for s in subs if str(s.get("name", "")).replace(" ", "").startswith(city)]
+        if found:
+            return [(regn, c) for c in found]
+    return []
 
 
 def _interleave(groups: list[list[RefPlace]]) -> list[list[RefPlace]]:
