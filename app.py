@@ -15,16 +15,18 @@ from streamlit_folium import st_folium
 from core.cache import DiskCache
 from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, REC_CATEGORY_INFO,
                          NEAR_KM, REC_DEFAULT_RADIUS_KM, demo_trip_path, get_key)
-from core.models import PhotoInput, Place, TravelLeg, TripArea, UserHint
+from core.models import PhotoInput, Place, TravelLeg, TripArea
+from core.intake import IntakeItem, decode_pasted, intake
 from core.serialize import load_trip
-from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
-from locate.exif_reader import PhotoOpenError, file_hash, make_thumbnail, open_image, read_gps, read_taken_at
+from core.trip import TripState
+from locate.exif_reader import PhotoOpenError, open_image
 from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
 from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
 from travel.travel import EstimateProvider, KakaoCarProvider, OdsayTransitProvider, OdsayUsage, TravelPlanner
 from view import map_view
+from view.paste_box import paste_box
 from view.export import build_html, format_minutes, leg_detail
 from view.style import BASIS_TEXT, THEME_JS, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
 
@@ -119,32 +121,27 @@ def ingest(files) -> None:
     """업로드 위젯의 사진을 '내 사진 목록'으로 옮긴다. 그 뒤 위젯은 key를 바꿔 비운다."""
     if not files:
         return
-    if len(files) > MAX_PHOTOS_PER_UPLOAD:
-        flash(f"한 번에 최대 {MAX_PHOTOS_PER_UPLOAD}장까지 올릴 수 있어요. 앞의 {MAX_PHOTOS_PER_UPLOAD}장만 받았어요.", "warning")
-        files = files[:MAX_PHOTOS_PER_UPLOAD]
-    added = 0
-    for f in files:
-        data = f.getvalue()
-        pid = file_hash(data)
-        if trip().has_photo(pid):
-            flash(f"'{f.name}'은(는) 이미 올린 사진이에요.", "info")
-            continue
-        try:
-            img = open_image(data)
-            photo = PhotoInput(
-                photo_id=pid, file_path="", thumbnail=make_thumbnail(img, 320),
-                taken_at=read_taken_at(img), gps=read_gps(img), hint=UserHint(), file_name=f.name,
-            )
-            preview = make_thumbnail(img, 900)
-        except PhotoOpenError:
-            flash(f"'{f.name}'은(는) 열 수 없는 사진이라 건너뛰었어요. (손상되었거나 지원하지 않는 형식)", "warning")
-            continue
-        trip().add_photo(photo, data, preview)
-        added += 1
-    if added:
-        flash(f"사진 {added}장을 추가했어요. '여기가 어딘지 찾기'를 누르면 새 사진만 분석해요.", "success")
+    apply_intake([IntakeItem(f.name, f.getvalue(), "upload") for f in files])
     st.session_state["uploader_key"] += 1  # 위젯 비우기
     st.rerun()
+
+
+def ingest_pasted(payload) -> None:
+    """붙여넣기(Ctrl+V·버튼)로 받은 이미지를 업로드와 똑같이 '내 사진 목록'에 넣는다."""
+    if not payload:
+        return
+    items, msgs = decode_pasted(payload)
+    for kind, msg in msgs:
+        flash(msg, kind)
+    if items:
+        apply_intake(items)
+    st.rerun()
+
+
+def apply_intake(items: list[IntakeItem]) -> None:
+    rep = intake(trip(), items)  # 10장 제한, 중복 확인, 열 수 없는 파일 건너뛰기 (core/intake.py)
+    for kind, msg in rep.messages:
+        flash(msg, kind)
 
 
 def uploader(where: str, label: str, compact: bool = False) -> None:
@@ -290,6 +287,8 @@ def sidebar(theme: str) -> None:
             st.checkbox(label, value=m in ("walk", "transit"), key=f"mode_{m}")
         with st.popover("＋ 사진 추가", width="stretch"):
             uploader("side", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+        # 붙여넣기: 사이드바는 어느 탭에서나 그려지므로 여기서 Ctrl+V를 듣는다 (listen=True는 화면에 하나만)
+        ingest_pasted(paste_box("paste_side", listen=True, compact=True))
         st.divider()
         has_demo = demo_trip_path().exists()
         st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
@@ -342,7 +341,7 @@ def tab_upload() -> None:
     with left:
         if not t.photos:
             with st.container(key="up_main_box"):
-                uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · JPG, PNG, HEIC · 한 번에 최대 10장")
+                uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · Ctrl+V로 붙여넣기 · JPG, PNG, HEIC · 한 번에 최대 10장")
         else:
             st.markdown(f"**올린 사진 {len(t.photos)}장**")
             cols = st.columns(3)
@@ -351,7 +350,10 @@ def tab_upload() -> None:
                     photo_tile(photo, i + 1)
             with cols[len(t.photos) % 3]:
                 with st.popover("＋ 추가", width="stretch"):
-                    uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+                    uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요 · Ctrl+V로 붙여넣기도 돼요")
+        # 붙여넣기 버튼 (Ctrl+V는 사이드바의 컴포넌트가 화면 전체에서 듣는다)
+        with st.container(key="paste_main_box"):
+            ingest_pasted(paste_box("paste_main", listen=False))
     with right:
         with st.container(border=True, key="card-howto"):
             st.markdown("**이렇게 알려드려요**")
@@ -388,6 +390,8 @@ def photo_tile(photo: PhotoInput, number: int) -> None:
         st.image(photo.thumbnail, width="stretch")
         if photo.gps:
             st.caption("📍 GPS 있음")
+        elif photo.source == "paste":
+            st.caption("📋 붙여넣은 이미지 · GPS 없음")
         with st.expander("정보 입력", expanded=False):
             with st.form(key=f"hint_{photo.photo_id}", border=False):
                 text = st.text_input("장소 이름·주소 (선택)", value=photo.hint.place_text,
@@ -428,6 +432,9 @@ def tab_location(theme: str) -> None:
     with left:
         st.markdown(num_badge(place_num), unsafe_allow_html=True)
         st.image(t.previews.get(pid) or lp.photo.thumbnail, width="stretch")
+        if lp.photo.source == "paste" and lp.photo.gps is None:
+            st.markdown(note("붙여넣은 이미지는 위치 정보(GPS)가 없어요. 사진 속 글자나 직접 적은 장소 이름으로 찾았어요."),
+                        unsafe_allow_html=True)
         if lp.place:
             result_card(lp)
             b1, b2 = st.columns(2)

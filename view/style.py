@@ -169,6 +169,8 @@ iframe[title="streamlit_folium.st_folium"] {{ border: 1px solid var(--border) !i
   flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }}
 .st-key-up_main_box [data-testid="stFileUploaderDropzone"] > * {{ flex: 0 0 auto !important; height: auto !important;
   min-height: 0 !important; }}
+.st-key-up_main_box [data-testid="stFileUploaderDropzone"]::after {{ content: "또는 캡처·복사한 이미지를 Ctrl+V로 붙여넣기";
+  color: var(--sub); font-size: .85rem; }}
 .st-key-up_main_box [data-testid="stFileUploaderDropzone"]::before {{ content: "🖼️"; font-size: 1.6rem;
   width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); display: flex;
   align-items: center; justify-content: center; }}
