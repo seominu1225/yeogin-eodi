@@ -60,7 +60,7 @@ KAKAO_CAT_STAY = "AD5"       # 숙박
 # 위치기반 관광정보조회: mapX(경도), mapY(위도), radius(최대 20000m), arrange E=거리순
 # ---------------------------------------------------------------
 TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2"
-TOUR_LOCATION_OP = "locationBasedList2"   # 실제 키로 호출해 확인 필요 (docs/oss_choices.md)
+TOUR_LOCATION_OP = "locationBasedList2"   # 주변 추천에서는 지역을 알 수 없을 때만 쓰는 대체 방법 (2026-11-28)
 TOUR_APP_NAME = "yeogin-eodi"
 # 관광 타입(contentTypeId) — 공공데이터포털 문서 표 그대로
 TOUR_TYPE_SPOT = "12"       # 관광지

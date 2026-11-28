@@ -1,13 +1,15 @@
 """카테고리별 주변 추천.
 
 확정된 장소마다 반경(기본 1km) 안의 장소를 두 출처에서 모은다.
-- 한국관광공사 TourAPI 위치기반 관광정보: 관광지·문화시설·레포츠·축제·쇼핑·음식점·숙박
+- 한국관광공사 TourAPI: 기준 장소가 속한 시·군·구의 목록(지역기반, 법정동 코드)을 받아 거리를 직접 계산
+  관광지·문화시설·레포츠·축제·쇼핑·음식점·숙박. 지역을 알 수 없으면 위치기반(반경) 조회로 대신한다
 - 카카오 로컬 카테고리 검색: 관광명소·문화시설·음식점·카페·숙박
 두 출처를 합치고 이름·좌표로 중복을 없앤 뒤, 카테고리별로 가까운 순 최대 5개를 보여준다.
 """
 from __future__ import annotations
 
 import urllib.parse
+from dataclasses import replace
 from typing import Optional
 
 import requests
@@ -90,14 +92,31 @@ class TourApiClient:
 
     def area_based_all(self, regn_code: str, signgu_code: Optional[str], content_type: str,
                        page_size: int = 100, max_pages: int = 50) -> list[dict]:
-        """지역(법정동 코드) 안의 대표 사진이 있는 항목 전부 (arrange=O: 사진 있는 것만, 제목순)."""
+        """지역(법정동 코드) 안의 대표 사진이 있는 항목 전부 (arrange=O: 사진 있는 것만, 제목순). 이미지 인덱스용."""
+        return self.area_list(regn_code, signgu_code, content_type, photo_only=True,
+                              page_size=page_size, max_pages=max_pages)
+
+    def area_list(self, regn_code: str, signgu_code: Optional[str], content_type: str, photo_only: bool = False,
+                  page_size: int = 100, max_pages: int = 30, cache_only: bool = False) -> Optional[list[dict]]:
+        """지역(법정동 코드) 안의 항목을 페이지를 넘기며 전부 받는다. 페이지마다 디스크 캐시.
+
+        photo_only=True면 대표 사진이 있는 것만(arrange=O), 아니면 전부(arrange=A, 제목순).
+        cache_only=True면 API를 부르지 않고, 모든 페이지가 캐시에 있을 때만 목록을, 아니면 None을 돌려준다.
+        """
         out: list[dict] = []
         for page in range(1, max_pages + 1):
             params = {"MobileOS": "ETC", "MobileApp": TOUR_APP_NAME, "_type": "json", "contentTypeId": content_type,
-                      "lDongRegnCd": regn_code, "arrange": "O", "numOfRows": page_size, "pageNo": page}
+                      "lDongRegnCd": regn_code, "arrange": "O" if photo_only else "A",
+                      "numOfRows": page_size, "pageNo": page}
             if signgu_code:
                 params["lDongSignguCd"] = signgu_code
-            items = self._get_items("areaBasedList2", params)
+            if cache_only:
+                items = self.cache.get("tourapi", {"op": "areaBasedList2", **params})
+                if items is None:
+                    return None
+                self.last_total = self.cache.get("tourapi", {"op": "areaBasedList2:total", **params})
+            else:
+                items = self._get_items("areaBasedList2", params)
             out.extend(items)
             total = self.last_total if self.last_total is not None else len(out)
             if not items or len(out) >= total:
@@ -201,13 +220,101 @@ def _kakao_hit_to_place(hit) -> Place:
     )
 
 
+# ---------------------------------------------------------------
+# TourAPI 지역 목록 방식 (2026-11-28)
+# 반경 검색(locationBasedList2)은 예전 지역코드가 빈 항목(경복궁 등)을 빠뜨린다.
+# 그래서 기준 장소가 속한 시·군·구의 목록을 법정동 코드로 통째로 받아(디스크 캐시) 거리를 직접 계산한다.
+# ---------------------------------------------------------------
+# 카카오 주소의 시·도 약칭 → TourAPI 법정동 이름에 들어 있는 글자
+PROVINCE_ALIASES = {"충북": "충청북도", "충남": "충청남도", "전남": "전라남도", "경북": "경상북도", "경남": "경상남도",
+                    "전북": "전북", "강원": "강원", "제주": "제주"}
+
+
+def _nospace(s: str) -> str:
+    return (s or "").replace(" ", "")
+
+
+def ldong_code_for(tour: "TourApiClient", region1: str, region2: str) -> Optional[tuple[str, Optional[str]]]:
+    """카카오 주소의 시·도(region1)·시·군·구(region2) 이름 → (시·도 코드, 시·군·구 코드). 못 찾으면 None.
+    법정동 코드 목록(ldongCode2)은 디스크 캐시되므로 처음 한 번만 부른다."""
+    if not region1:
+        return None
+    keys = {region1, PROVINCE_ALIASES.get(region1, region1)}
+    provinces = [p for p in tour.ldong_codes() if any(k in str(p.get("name", "")) for k in keys)]
+    r2 = _nospace(region2)
+    for p in provinces:
+        code = str(p.get("code", ""))
+        if len(code) == 5:                       # 세종(36110)처럼 시·군·구가 없는 곳
+            return code[:2], code[2:]
+        if not r2:
+            continue
+        subs = tour.ldong_codes(code)
+        hits = [s for s in subs if _nospace(str(s.get("name", ""))).endswith(r2)]
+        # "동구"처럼 여러 시에 같은 이름이 있으면 시·도 약칭이 이름에 든 쪽 (예: 광주광역시 동구)
+        hits = [s for s in hits if region1 in str(s.get("name", ""))] or hits
+        if hits:
+            return code, str(hits[0].get("code"))
+    return None
+
+
+def tour_regions_near(center: Coord, radius_km: float, searcher: Optional[PlaceSearcher],
+                      tour: "TourApiClient") -> list[tuple[str, Optional[str]]]:
+    """반경 원이 걸치는 시·군·구들의 법정동 코드. 중심과 원 위 8곳을 카카오 좌표→주소로 확인한다 (응답 캐시).
+    어느 하나라도 확인하지 못하면 []를 돌려 반경 검색으로 대신하게 한다."""
+    import math
+    if searcher is None:
+        return []
+    points = [center]
+    r = radius_km * 0.95
+    for deg in range(0, 360, 45):
+        dlat = r / 111.0 * math.cos(math.radians(deg))
+        dlng = r / (111.0 * math.cos(math.radians(center.lat))) * math.sin(math.radians(deg))
+        points.append(Coord(round(center.lat + dlat, 4), round(center.lng + dlng, 4)))
+    regions: list[tuple[str, Optional[str]]] = []
+    for i, pt in enumerate(points):
+        addr = searcher.reverse_geocode(pt)
+        if not addr:
+            if i == 0:
+                return []                        # 중심 주소를 모르면 지역 방식을 쓰지 않는다
+            continue                             # 바다 위 등 주소가 없는 점은 건너뛴다
+        code = ldong_code_for(tour, addr.get("region1", ""), addr.get("region2", ""))
+        if code is None:
+            return []
+        if code not in regions:
+            regions.append(code)
+    return regions
+
+
+def tour_items_in_regions(tour: "TourApiClient", regions: list[tuple[str, Optional[str]]],
+                          content_type: str) -> list[dict]:
+    """여러 시·군·구의 목록을 합친다. 같은 시·도 전체 목록이 이미 캐시에 통째로 있으면 API를 부르지 않고 그것을 쓴다.
+    대표 사진이 없는 곳도 추천해야 하므로 '전체 항목' 목록만 다시 쓴다. 이미지 인덱스용 목록(arrange=O)은
+    사진이 있는 곳만 들어 있어 쓰지 않는다 (쓰면 사진 없는 관광지·문화시설이 추천에서 빠진다)."""
+    out: list[dict] = []
+    seen_regn: set[str] = set()
+    for regn, sg in regions:
+        if regn in seen_regn:
+            continue
+        whole = tour.area_list(regn, None, content_type, photo_only=False, cache_only=True)
+        if whole:
+            out += whole
+            seen_regn.add(regn)
+            continue
+        out += tour.area_list(regn, sg, content_type)
+    return out
+
+
 def same_place(a: Place, b: Place) -> bool:
-    """이름이 비슷하고 100m 안이면 같은 장소로 본다 (두 출처의 중복 제거용)."""
+    """같은 장소인지 (두 출처의 중복 제거, 기준 장소 빼기용).
+    - 이름이 비슷하고 100m 안
+    - 이름이 같고 500m 안: 카카오와 TourAPI는 같은 곳도 좌표가 200m쯤 다를 수 있다 (예: 경복궁, 시그니엘 서울)"""
     if a.place_id == b.place_id:
         return True
-    close = a.coord.distance_km(b.coord) < 0.1
-    na, nb = a.name.replace(" ", ""), b.name.replace(" ", "")
-    return close and fuzz.partial_ratio(na, nb) >= 85
+    dist = a.coord.distance_km(b.coord)
+    na, nb = a.name.replace(" ", "").lower(), b.name.replace(" ", "").lower()
+    if dist < 0.5 and na == nb:
+        return True
+    return dist < 0.1 and fuzz.partial_ratio(na, nb) >= 85
 
 
 def recommend_nearby(
@@ -235,11 +342,21 @@ def recommend_nearby(
                 warnings.append(e.user_message)
             return []
 
+    # TourAPI: 기준 장소 주변 시·군·구 목록을 받아 거리를 직접 계산한다. 지역을 알 수 없으면 반경 검색으로 대신.
+    regions: list[tuple[str, Optional[str]]] = []
+    if tour is not None and hasattr(tour, "area_list"):
+        try:
+            regions = tour_regions_near(base.coord, radius_km, searcher, tour)
+        except ApiError:
+            regions = []
+
     for cat, (_, tour_types, kakao_codes) in REC_CATEGORY_INFO.items():
         found: list[Place] = []
         if tour is not None:
             for t in tour_types:
-                found += [p for p in map(_tour_item_to_place, safe(tour.location_based, base.coord, radius_m, t)) if p]
+                items = (safe(tour_items_in_regions, tour, regions, t) if regions
+                         else safe(tour.location_based, base.coord, radius_m, t))
+                found += [p for p in map(_tour_item_to_place, items) if p]
         if searcher is not None:
             for code in kakao_codes:
                 found += [_kakao_hit_to_place(h) for h in safe(searcher.search_category, code, base.coord, radius_m)]
@@ -251,7 +368,12 @@ def recommend_nearby(
                 continue
             if same_place(p, base) or any(same_place(p, e) for e in exclude):
                 continue
-            if any(same_place(p, u) for u in unique):
+            dup = next((i for i, u in enumerate(unique) if same_place(p, u)), None)
+            if dup is not None:
+                # 같은 곳이면 TourAPI 쪽(사진·출처)을 남기되, 거리는 카카오 좌표로 잰다.
+                # TourAPI는 한 단지 안 여러 곳에 같은 좌표를 쓰기도 한다 (예: 롯데뮤지엄이 롯데월드타워에서 214m로 나옴)
+                if p.data_source == "kakao" and unique[dup].data_source == "tourapi":
+                    unique[dup] = replace(unique[dup], coord=p.coord)
                 continue
             unique.append(p)
         unique.sort(key=lambda p: base.coord.distance_km(p.coord))
