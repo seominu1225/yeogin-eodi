@@ -1,0 +1,2728 @@
+{
+ "summary": {
+  "before": {
+   "유명": {
+    "n": 40,
+    "correct": 37,
+    "wrong": 3,
+    "pending": 0
+   },
+   "덜 유명": {
+    "n": 40,
+    "correct": 32,
+    "wrong": 4,
+    "pending": 4
+   },
+   "처음 보는": {
+    "n": 35,
+    "correct": 28,
+    "wrong": 5,
+    "pending": 2
+   },
+   "전체": {
+    "n": 115,
+    "correct": 97,
+    "wrong": 12,
+    "pending": 6
+   }
+  },
+  "after_kakao": {
+   "유명": {
+    "n": 40,
+    "correct": 39,
+    "wrong": 1,
+    "pending": 0
+   },
+   "덜 유명": {
+    "n": 40,
+    "correct": 36,
+    "wrong": 1,
+    "pending": 3
+   },
+   "처음 보는": {
+    "n": 35,
+    "correct": 31,
+    "wrong": 2,
+    "pending": 2
+   },
+   "전체": {
+    "n": 115,
+    "correct": 106,
+    "wrong": 4,
+    "pending": 5
+   }
+  },
+  "after": {
+   "유명": {
+    "n": 40,
+    "correct": 40,
+    "wrong": 0,
+    "pending": 0
+   },
+   "덜 유명": {
+    "n": 40,
+    "correct": 38,
+    "wrong": 2,
+    "pending": 0
+   },
+   "처음 보는": {
+    "n": 35,
+    "correct": 31,
+    "wrong": 2,
+    "pending": 2
+   },
+   "전체": {
+    "n": 115,
+    "correct": 109,
+    "wrong": 4,
+    "pending": 2
+   }
+  },
+  "after_sentence": {
+   "유명": {
+    "n": 40,
+    "correct": 40,
+    "wrong": 0,
+    "pending": 0
+   },
+   "덜 유명": {
+    "n": 40,
+    "correct": 38,
+    "wrong": 2,
+    "pending": 0
+   },
+   "처음 보는": {
+    "n": 35,
+    "correct": 31,
+    "wrong": 2,
+    "pending": 2
+   },
+   "전체": {
+    "n": 115,
+    "correct": 109,
+    "wrong": 4,
+    "pending": 2
+   }
+  }
+ },
+ "rows": [
+  {
+   "group": "유명",
+   "english": "Gyeongbokgung Palace",
+   "answer": "경복궁",
+   "before": "경복궁",
+   "after_kakao": "경복궁",
+   "after_kakao_cands": [
+    "경복궁",
+    "경복궁 향원정",
+    "국가유산청 궁능유적본부 경복궁관리소"
+   ],
+   "after": "경복궁",
+   "after_cands": [
+    "경복궁",
+    "경복궁 향원정",
+    "국가유산청 궁능유적본부 경복궁관리소"
+   ],
+   "after_sentence": "경복궁",
+   "after_sentence_cands": [
+    "경복궁",
+    "경복궁 향원정",
+    "국가유산청 궁능유적본부 경복궁관리소"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Changdeokgung Palace",
+   "answer": "창덕궁",
+   "before": "창덕궁",
+   "after_kakao": "창덕궁",
+   "after_kakao_cands": [
+    "창덕궁",
+    "창덕궁 후원",
+    "창덕궁 기오헌"
+   ],
+   "after": "창덕궁",
+   "after_cands": [
+    "창덕궁",
+    "창덕궁 후원",
+    "창덕궁 기오헌"
+   ],
+   "after_sentence": "창덕궁",
+   "after_sentence_cands": [
+    "창덕궁",
+    "창덕궁 후원",
+    "창덕궁 기오헌"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Deoksugung Palace",
+   "answer": "덕수궁",
+   "before": "덕수궁",
+   "after_kakao": "덕수궁",
+   "after_kakao_cands": [
+    "덕수궁"
+   ],
+   "after": "덕수궁",
+   "after_cands": [
+    "덕수궁"
+   ],
+   "after_sentence": "덕수궁",
+   "after_sentence_cands": [
+    "덕수궁"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Bukchon Hanok Village",
+   "answer": "북촌한옥마을",
+   "before": "북촌한옥마을",
+   "after_kakao": "북촌한옥마을",
+   "after_kakao_cands": [
+    "북촌한옥마을",
+    "한복남 북촌한옥마을점",
+    "서울도보관광코스 북촌한옥마을"
+   ],
+   "after": "북촌한옥마을",
+   "after_cands": [
+    "북촌한옥마을",
+    "한복남 북촌한옥마을점",
+    "서울도보관광코스 북촌한옥마을"
+   ],
+   "after_sentence": "북촌한옥마을",
+   "after_sentence_cands": [
+    "북촌한옥마을",
+    "한복남 북촌한옥마을점",
+    "서울도보관광코스 북촌한옥마을"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "N Seoul Tower",
+   "answer": "서울타워",
+   "before": "YTN서울타워",
+   "after_kakao": "N서울타워",
+   "after_kakao_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ],
+   "after": "N서울타워",
+   "after_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ],
+   "after_sentence": "N서울타워",
+   "after_sentence_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Namsan Tower",
+   "answer": "서울타워",
+   "before": "YTN서울타워",
+   "after_kakao": "N서울타워",
+   "after_kakao_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ],
+   "after": "N서울타워",
+   "after_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ],
+   "after_sentence": "N서울타워",
+   "after_sentence_cands": [
+    "N서울타워",
+    "제일제면소 N서울타워점",
+    "엔그릴"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Myeongdong",
+   "answer": "명동",
+   "before": "남산케이블카",
+   "after_kakao": "명동거리",
+   "after_kakao_cands": [
+    "명동거리",
+    "남산돈가스거리",
+    "하늘전망대"
+   ],
+   "after": "명동거리",
+   "after_cands": [
+    "명동거리",
+    "남산돈가스거리",
+    "하늘전망대"
+   ],
+   "after_sentence": "명동거리",
+   "after_sentence_cands": [
+    "명동거리",
+    "남산돈가스거리",
+    "하늘전망대"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Insadong",
+   "answer": "인사동",
+   "before": "인사동 문화의거리",
+   "after_kakao": "인사동 문화의거리",
+   "after_kakao_cands": [
+    "인사동 문화의거리",
+    "다이나믹메이즈 서울인사동점",
+    "런닝맨 인사동점"
+   ],
+   "after": "인사동 문화의거리",
+   "after_cands": [
+    "인사동 문화의거리",
+    "다이나믹메이즈 서울인사동점",
+    "런닝맨 인사동점"
+   ],
+   "after_sentence": "인사동 문화의거리",
+   "after_sentence_cands": [
+    "인사동 문화의거리",
+    "다이나믹메이즈 서울인사동점",
+    "런닝맨 인사동점"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Gwangjang Market",
+   "answer": "광장시장",
+   "before": "광장시장",
+   "after_kakao": "광장시장",
+   "after_kakao_cands": [
+    "광장시장",
+    "광장시장 전골목",
+    "광장시장통큰누이네육회빈대떡"
+   ],
+   "after": "광장시장",
+   "after_cands": [
+    "광장시장",
+    "광장시장 전골목",
+    "광장시장통큰누이네육회빈대떡"
+   ],
+   "after_sentence": "광장시장",
+   "after_sentence_cands": [
+    "광장시장",
+    "광장시장 전골목",
+    "광장시장통큰누이네육회빈대떡"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Ihwa Mural Village",
+   "answer": "이화",
+   "before": "이화동 벽화마을",
+   "after_kakao": "이화동 벽화마을",
+   "after_kakao_cands": [
+    "이화동 벽화마을"
+   ],
+   "after": "이화동 벽화마을",
+   "after_cands": [
+    "이화동 벽화마을"
+   ],
+   "after_sentence": "이화동 벽화마을",
+   "after_sentence_cands": [
+    "이화동 벽화마을"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Dongdaemun Design Plaza",
+   "answer": "동대문디자인플라자",
+   "before": "동대문디자인플라자",
+   "after_kakao": "동대문디자인플라자",
+   "after_kakao_cands": [
+    "동대문디자인플라자",
+    "동대문디자인플라자 아트홀1관",
+    "동대문디자인플라자 뮤지엄"
+   ],
+   "after": "동대문디자인플라자",
+   "after_cands": [
+    "동대문디자인플라자",
+    "동대문디자인플라자 아트홀1관",
+    "동대문디자인플라자 뮤지엄"
+   ],
+   "after_sentence": "동대문디자인플라자",
+   "after_sentence_cands": [
+    "동대문디자인플라자",
+    "동대문디자인플라자 아트홀1관",
+    "동대문디자인플라자 뮤지엄"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Starfield Library",
+   "answer": "별마당",
+   "before": "별마당도서관 스타필드코엑스몰",
+   "after_kakao": "별마당도서관 스타필드코엑스몰",
+   "after_kakao_cands": [
+    "별마당도서관 스타필드코엑스몰",
+    "별마당도서관 스타필드 수원점"
+   ],
+   "after": "별마당도서관 스타필드코엑스몰",
+   "after_cands": [
+    "별마당도서관 스타필드코엑스몰",
+    "별마당도서관 스타필드 수원점"
+   ],
+   "after_sentence": "별마당도서관 스타필드코엑스몰",
+   "after_sentence_cands": [
+    "별마당도서관 스타필드코엑스몰",
+    "별마당도서관 스타필드 수원점"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Lotte World Tower",
+   "answer": "롯데월드타워",
+   "before": "롯데월드타워",
+   "after_kakao": "롯데월드타워",
+   "after_kakao_cands": [
+    "롯데월드타워",
+    "롯데월드타워&롯데월드몰",
+    "롯데월드타워앤드롯데월드몰오피스텔"
+   ],
+   "after": "롯데월드타워",
+   "after_cands": [
+    "롯데월드타워",
+    "롯데월드타워&롯데월드몰",
+    "롯데월드타워앤드롯데월드몰오피스텔"
+   ],
+   "after_sentence": "롯데월드타워",
+   "after_sentence_cands": [
+    "롯데월드타워",
+    "롯데월드타워&롯데월드몰",
+    "롯데월드타워앤드롯데월드몰오피스텔"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Cheonggyecheon Stream",
+   "answer": "청계천",
+   "before": "청계천",
+   "after_kakao": "청계천",
+   "after_kakao_cands": [
+    "청계천",
+    "청계천",
+    "청계천"
+   ],
+   "after": "청계천",
+   "after_cands": [
+    "청계천",
+    "청계천",
+    "청계천"
+   ],
+   "after_sentence": "청계천",
+   "after_sentence_cands": [
+    "청계천",
+    "청계천",
+    "청계천"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Seokchon Lake",
+   "answer": "석촌호수",
+   "before": "석촌호수 서호",
+   "after_kakao": "석촌호수 서호",
+   "after_kakao_cands": [
+    "석촌호수 서호",
+    "석촌호수 동호",
+    "석촌호수교차로"
+   ],
+   "after": "석촌호수 서호",
+   "after_cands": [
+    "석촌호수 서호",
+    "석촌호수 동호",
+    "석촌호수교차로"
+   ],
+   "after_sentence": "석촌호수 서호",
+   "after_sentence_cands": [
+    "석촌호수 서호",
+    "석촌호수 동호",
+    "석촌호수교차로"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Banpo Bridge",
+   "answer": "반포대교",
+   "before": "명주원1교",
+   "after_kakao": "반포IC2교",
+   "after_kakao_cands": [
+    "반포IC2교",
+    "명주원1교",
+    "사봉교"
+   ],
+   "after": "반포대교 달빛무지개분수",
+   "after_cands": [
+    "반포대교 달빛무지개분수",
+    "반포IC2교",
+    "명주원1교"
+   ],
+   "after_sentence": "반포대교 달빛무지개분수",
+   "after_sentence_cands": [
+    "반포대교 달빛무지개분수",
+    "반포IC2교",
+    "명주원1교"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Yeouido Hangang Park",
+   "answer": "여의도한강공원",
+   "before": "여의도한강공원",
+   "after_kakao": "여의도한강공원",
+   "after_kakao_cands": [
+    "여의도한강공원",
+    "여의도 한강공원 수영장",
+    "여의도한강공원 1주차장"
+   ],
+   "after": "여의도한강공원",
+   "after_cands": [
+    "여의도한강공원",
+    "여의도 한강공원 수영장",
+    "여의도한강공원 1주차장"
+   ],
+   "after_sentence": "여의도한강공원",
+   "after_sentence_cands": [
+    "여의도한강공원",
+    "여의도 한강공원 수영장",
+    "여의도한강공원 1주차장"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Bongeunsa Temple",
+   "answer": "봉은사",
+   "before": "대한불교조계종 봉은사",
+   "after_kakao": "대한불교조계종 봉은사",
+   "after_kakao_cands": [
+    "대한불교조계종 봉은사",
+    "봉은사",
+    "봉은사"
+   ],
+   "after": "대한불교조계종 봉은사",
+   "after_cands": [
+    "대한불교조계종 봉은사",
+    "봉은사",
+    "봉은사"
+   ],
+   "after_sentence": "대한불교조계종 봉은사",
+   "after_sentence_cands": [
+    "대한불교조계종 봉은사",
+    "봉은사",
+    "봉은사"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Jogyesa Temple",
+   "answer": "조계사",
+   "before": "조계사",
+   "after_kakao": "조계사",
+   "after_kakao_cands": [
+    "조계사",
+    "조계사 관음전 템플스테이",
+    "조계사 칠성각"
+   ],
+   "after": "조계사",
+   "after_cands": [
+    "조계사",
+    "조계사 관음전 템플스테이",
+    "조계사 칠성각"
+   ],
+   "after_sentence": "조계사",
+   "after_sentence_cands": [
+    "조계사",
+    "조계사 관음전 템플스테이",
+    "조계사 칠성각"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Namdaemun Market",
+   "answer": "남대문시장",
+   "before": "남대문시장",
+   "after_kakao": "남대문시장",
+   "after_kakao_cands": [
+    "남대문시장",
+    "IBK기업은행 남대문시장",
+    "남대문대도종합상가"
+   ],
+   "after": "남대문시장",
+   "after_cands": [
+    "남대문시장",
+    "IBK기업은행 남대문시장",
+    "남대문대도종합상가"
+   ],
+   "after_sentence": "남대문시장",
+   "after_sentence_cands": [
+    "남대문시장",
+    "IBK기업은행 남대문시장",
+    "남대문대도종합상가"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Haeundae Beach",
+   "answer": "해운대해수욕장",
+   "before": "해운대해수욕장",
+   "after_kakao": "해운대해수욕장",
+   "after_kakao_cands": [
+    "해운대해수욕장",
+    "하운드 송정해수욕장",
+    "마리쏠by해운대비치"
+   ],
+   "after": "해운대해수욕장",
+   "after_cands": [
+    "해운대해수욕장",
+    "하운드 송정해수욕장",
+    "마리쏠by해운대비치"
+   ],
+   "after_sentence": "해운대해수욕장",
+   "after_sentence_cands": [
+    "해운대해수욕장",
+    "하운드 송정해수욕장",
+    "마리쏠by해운대비치"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Gwangalli Beach",
+   "answer": "광안리해수욕장",
+   "before": "광안리해수욕장",
+   "after_kakao": "광안리해수욕장",
+   "after_kakao_cands": [
+    "광안리해수욕장",
+    "광안리해변테마거리",
+    "광안리해변 명화의거리"
+   ],
+   "after": "광안리해수욕장",
+   "after_cands": [
+    "광안리해수욕장",
+    "광안리해변테마거리",
+    "광안리해변 명화의거리"
+   ],
+   "after_sentence": "광안리해수욕장",
+   "after_sentence_cands": [
+    "광안리해수욕장",
+    "광안리해변테마거리",
+    "광안리해변 명화의거리"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Gamcheon Culture Village",
+   "answer": "감천문화마을",
+   "before": "감천문화마을",
+   "after_kakao": "감천문화마을",
+   "after_kakao_cands": [
+    "감천문화마을",
+    "감천문화마을 작은박물관",
+    "감천문화마을공영주차장"
+   ],
+   "after": "감천문화마을",
+   "after_cands": [
+    "감천문화마을",
+    "감천문화마을 작은박물관",
+    "감천문화마을공영주차장"
+   ],
+   "after_sentence": "감천문화마을",
+   "after_sentence_cands": [
+    "감천문화마을",
+    "감천문화마을 작은박물관",
+    "감천문화마을공영주차장"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Huinnyeoul Culture Village",
+   "answer": "흰여울문화마을",
+   "before": "흰여울문화마을",
+   "after_kakao": "흰여울문화마을",
+   "after_kakao_cands": [
+    "흰여울문화마을"
+   ],
+   "after": "흰여울문화마을",
+   "after_cands": [
+    "흰여울문화마을"
+   ],
+   "after_sentence": "흰여울문화마을",
+   "after_sentence_cands": [
+    "흰여울문화마을"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Jagalchi Fish Market",
+   "answer": "자갈치",
+   "before": "자갈치어시장",
+   "after_kakao": "자갈치수산시장",
+   "after_kakao_cands": [
+    "자갈치수산시장",
+    "자갈치어시장",
+    "자갈치어시장"
+   ],
+   "after": "자갈치수산시장",
+   "after_cands": [
+    "자갈치수산시장",
+    "자갈치어시장",
+    "자갈치어시장"
+   ],
+   "after_sentence": "자갈치수산시장",
+   "after_sentence_cands": [
+    "자갈치수산시장",
+    "자갈치어시장",
+    "자갈치어시장"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Haedong Yonggungsa Temple",
+   "answer": "해동용궁사",
+   "before": "해동용궁사",
+   "after_kakao": "해동용궁사",
+   "after_kakao_cands": [
+    "해동용궁사",
+    "해동용궁사기도도량",
+    "해동용궁사 극락전"
+   ],
+   "after": "해동용궁사",
+   "after_cands": [
+    "해동용궁사",
+    "해동용궁사기도도량",
+    "해동용궁사 극락전"
+   ],
+   "after_sentence": "해동용궁사",
+   "after_sentence_cands": [
+    "해동용궁사",
+    "해동용궁사기도도량",
+    "해동용궁사 극락전"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Busan Tower",
+   "answer": "부산타워",
+   "before": "CGV 서면삼정타워",
+   "after_kakao": "부산타워",
+   "after_kakao_cands": [
+    "부산타워",
+    "삼정타워",
+    "CGV 서면삼정타워"
+   ],
+   "after": "부산타워",
+   "after_cands": [
+    "부산타워",
+    "삼정타워",
+    "CGV 서면삼정타워"
+   ],
+   "after_sentence": "부산타워",
+   "after_sentence_cands": [
+    "부산타워",
+    "삼정타워",
+    "CGV 서면삼정타워"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Taejongdae",
+   "answer": "태종대",
+   "before": "태종대유원지",
+   "after_kakao": "태종대유원지",
+   "after_kakao_cands": [
+    "태종대유원지",
+    "태종대온천",
+    "태종대 전망대"
+   ],
+   "after": "태종대유원지",
+   "after_cands": [
+    "태종대유원지",
+    "태종대온천",
+    "태종대 전망대"
+   ],
+   "after_sentence": "태종대유원지",
+   "after_sentence_cands": [
+    "태종대유원지",
+    "태종대온천",
+    "태종대 전망대"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Songdo Skywalk",
+   "answer": "송도",
+   "before": "송도해수욕장 스카이워크",
+   "after_kakao": "송도해수욕장 스카이워크",
+   "after_kakao_cands": [
+    "송도해수욕장 스카이워크"
+   ],
+   "after": "송도해수욕장 스카이워크",
+   "after_cands": [
+    "송도해수욕장 스카이워크"
+   ],
+   "after_sentence": "송도해수욕장 스카이워크",
+   "after_sentence_cands": [
+    "송도해수욕장 스카이워크"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Haeundae Blueline Park",
+   "answer": "블루라인파크",
+   "before": "해운대블루라인파크 구덕포 간이역",
+   "after_kakao": "해운대블루라인파크 구덕포 간이역",
+   "after_kakao_cands": [
+    "해운대블루라인파크 구덕포 간이역",
+    "해운대블루라인파크 달맞이터널 간이역",
+    "해운대블루라인파크 해월전망대 간이역"
+   ],
+   "after": "해운대블루라인파크 구덕포 간이역",
+   "after_cands": [
+    "해운대블루라인파크 구덕포 간이역",
+    "해운대블루라인파크 달맞이터널 간이역",
+    "해운대블루라인파크 해월전망대 간이역"
+   ],
+   "after_sentence": "해운대블루라인파크 구덕포 간이역",
+   "after_sentence_cands": [
+    "해운대블루라인파크 구덕포 간이역",
+    "해운대블루라인파크 달맞이터널 간이역",
+    "해운대블루라인파크 해월전망대 간이역"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Seongsan Ilchulbong",
+   "answer": "성산일출봉",
+   "before": "성산일출봉농협주유소",
+   "after_kakao": "성산일출봉농협주유소",
+   "after_kakao_cands": [
+    "성산일출봉농협주유소",
+    "성산일출봉 정상전망대",
+    "성산일출봉해송"
+   ],
+   "after": "성산일출봉농협주유소",
+   "after_cands": [
+    "성산일출봉농협주유소",
+    "성산일출봉 정상전망대",
+    "성산일출봉해송"
+   ],
+   "after_sentence": "성산일출봉농협주유소",
+   "after_sentence_cands": [
+    "성산일출봉농협주유소",
+    "성산일출봉 정상전망대",
+    "성산일출봉해송"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Udo Island",
+   "answer": "우도",
+   "before": "우도",
+   "after_kakao": "우도",
+   "after_kakao_cands": [
+    "우도",
+    "구좌농협 우도지점",
+    "비양도"
+   ],
+   "after": "우도",
+   "after_cands": [
+    "우도",
+    "구좌농협 우도지점",
+    "비양도"
+   ],
+   "after_sentence": "우도",
+   "after_sentence_cands": [
+    "우도",
+    "구좌농협 우도지점",
+    "비양도"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Hallasan Mountain",
+   "answer": "한라산",
+   "before": "한라산",
+   "after_kakao": "한라산",
+   "after_kakao_cands": [
+    "한라산",
+    "한라산",
+    "할라산"
+   ],
+   "after": "한라산",
+   "after_cands": [
+    "한라산",
+    "한라산",
+    "할라산"
+   ],
+   "after_sentence": "한라산",
+   "after_sentence_cands": [
+    "한라산",
+    "한라산",
+    "할라산"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Cheonjiyeon Waterfall",
+   "answer": "천지연",
+   "before": "천지연폭포",
+   "after_kakao": "천지연폭포",
+   "after_kakao_cands": [
+    "천지연폭포"
+   ],
+   "after": "천지연폭포",
+   "after_cands": [
+    "천지연폭포"
+   ],
+   "after_sentence": "천지연폭포",
+   "after_sentence_cands": [
+    "천지연폭포"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Jeonju Hanok Village",
+   "answer": "전주한옥마을",
+   "before": "전주한옥마을",
+   "after_kakao": "전주한옥마을",
+   "after_kakao_cands": [
+    "전주한옥마을",
+    "전주남부시장 한옥마을야시장",
+    "전주한옥마을호텔"
+   ],
+   "after": "전주한옥마을",
+   "after_cands": [
+    "전주한옥마을",
+    "전주남부시장 한옥마을야시장",
+    "전주한옥마을호텔"
+   ],
+   "after_sentence": "전주한옥마을",
+   "after_sentence_cands": [
+    "전주한옥마을",
+    "전주남부시장 한옥마을야시장",
+    "전주한옥마을호텔"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Bulguksa Temple",
+   "answer": "불국사",
+   "before": "불국사",
+   "after_kakao": "불국사",
+   "after_kakao_cands": [
+    "불국사",
+    "불국사",
+    "불국사"
+   ],
+   "after": "불국사",
+   "after_cands": [
+    "불국사",
+    "불국사",
+    "불국사"
+   ],
+   "after_sentence": "불국사",
+   "after_sentence_cands": [
+    "불국사",
+    "불국사",
+    "불국사"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Cheomseongdae",
+   "answer": "첨성대",
+   "before": "첨성대",
+   "after_kakao": "첨성대",
+   "after_kakao_cands": [
+    "첨성대",
+    "소설재 첨성대점",
+    "첨성대초콜릿"
+   ],
+   "after": "첨성대",
+   "after_cands": [
+    "첨성대",
+    "소설재 첨성대점",
+    "첨성대초콜릿"
+   ],
+   "after_sentence": "첨성대",
+   "after_sentence_cands": [
+    "첨성대",
+    "소설재 첨성대점",
+    "첨성대초콜릿"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Nami Island",
+   "answer": "남이섬",
+   "before": "남이섬",
+   "after_kakao": "남이섬",
+   "after_kakao_cands": [
+    "남이섬",
+    "남이섬닭갈비",
+    "남이섬 주차장"
+   ],
+   "after": "남이섬",
+   "after_cands": [
+    "남이섬",
+    "남이섬닭갈비",
+    "남이섬 주차장"
+   ],
+   "after_sentence": "남이섬",
+   "after_sentence_cands": [
+    "남이섬",
+    "남이섬닭갈비",
+    "남이섬 주차장"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Suwon Hwaseong Fortress",
+   "answer": "화성",
+   "before": "수원화성",
+   "after_kakao": "수원화성",
+   "after_kakao_cands": [
+    "수원화성",
+    "수원화성 북동적대",
+    "수원화성 북서적대"
+   ],
+   "after": "수원화성",
+   "after_cands": [
+    "수원화성",
+    "수원화성 북동적대",
+    "수원화성 북서적대"
+   ],
+   "after_sentence": "수원화성",
+   "after_sentence_cands": [
+    "수원화성",
+    "수원화성 북동적대",
+    "수원화성 북서적대"
+   ]
+  },
+  {
+   "group": "유명",
+   "english": "Gamcheon Village",
+   "answer": "감천문화마을",
+   "before": "감천문화마을",
+   "after_kakao": "감천문화마을",
+   "after_kakao_cands": [
+    "감천문화마을",
+    "마촌리마을회관",
+    "현내리마을회관"
+   ],
+   "after": "감천문화마을",
+   "after_cands": [
+    "감천문화마을",
+    "마촌리마을회관",
+    "현내리마을회관"
+   ],
+   "after_sentence": "감천문화마을",
+   "after_sentence_cands": [
+    "감천문화마을",
+    "마촌리마을회관",
+    "현내리마을회관"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Mangwon Market",
+   "answer": "망원시장",
+   "before": "망원시장",
+   "after_kakao": "망원시장",
+   "after_kakao_cands": [
+    "망원시장",
+    "망원시장손칼국수",
+    "대게특별시 망원시장점"
+   ],
+   "after": "망원시장",
+   "after_cands": [
+    "망원시장",
+    "망원시장손칼국수",
+    "대게특별시 망원시장점"
+   ],
+   "after_sentence": "망원시장",
+   "after_sentence_cands": [
+    "망원시장",
+    "망원시장손칼국수",
+    "대게특별시 망원시장점"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Ikseon-dong Hanok Street",
+   "answer": "익선동",
+   "before": "익선동한옥거리",
+   "after_kakao": "익선동한옥거리",
+   "after_kakao_cands": [
+    "익선동한옥거리"
+   ],
+   "after": "익선동한옥거리",
+   "after_cands": [
+    "익선동한옥거리"
+   ],
+   "after_sentence": "익선동한옥거리",
+   "after_sentence_cands": [
+    "익선동한옥거리"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Seoullo 7017",
+   "answer": "서울로7017",
+   "before": "서울로7017",
+   "after_kakao": "서울로7017",
+   "after_kakao_cands": [
+    "서울로7017",
+    "서울로7017"
+   ],
+   "after": "서울로7017",
+   "after_cands": [
+    "서울로7017",
+    "서울로7017"
+   ],
+   "after_sentence": "서울로7017",
+   "after_sentence_cands": [
+    "서울로7017",
+    "서울로7017"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Gyeongui Line Forest Park",
+   "answer": "경의선숲길",
+   "before": "경의선숲길",
+   "after_kakao": "경의선숲길",
+   "after_kakao_cands": [
+    "경의선숲길"
+   ],
+   "after": "경의선숲길",
+   "after_cands": [
+    "경의선숲길"
+   ],
+   "after_sentence": "경의선숲길",
+   "after_sentence_cands": [
+    "경의선숲길"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Gwanghwamun Square",
+   "answer": "광화문광장",
+   "before": "광화문광장",
+   "after_kakao": "광화문광장",
+   "after_kakao_cands": [
+    "광화문광장",
+    "광화문광장 감사의정원",
+    "광화문광장치과의원"
+   ],
+   "after": "광화문광장",
+   "after_cands": [
+    "광화문광장",
+    "광화문광장 감사의정원",
+    "광화문광장치과의원"
+   ],
+   "after_sentence": "광화문광장",
+   "after_sentence_cands": [
+    "광화문광장",
+    "광화문광장 감사의정원",
+    "광화문광장치과의원"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Cheong Wa Dae",
+   "answer": "청와대",
+   "before": "",
+   "after_kakao": "청와대 사랑채",
+   "after_kakao_cands": [
+    "청와대 사랑채",
+    "청와대 사랑채 한국관광전시관",
+    "청와대 사랑채 입구"
+   ],
+   "after": "청와대 사랑채",
+   "after_cands": [
+    "청와대 사랑채",
+    "청와대 사랑채 한국관광전시관",
+    "청와대 사랑채 입구"
+   ],
+   "after_sentence": "청와대 사랑채",
+   "after_sentence_cands": [
+    "청와대 사랑채",
+    "청와대 사랑채 한국관광전시관",
+    "청와대 사랑채 입구"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "War Memorial of Korea",
+   "answer": "전쟁기념관",
+   "before": "전쟁기념관",
+   "after_kakao": "전쟁기념관",
+   "after_kakao_cands": [
+    "전쟁기념관"
+   ],
+   "after": "전쟁기념관",
+   "after_cands": [
+    "전쟁기념관"
+   ],
+   "after_sentence": "전쟁기념관",
+   "after_sentence_cands": [
+    "전쟁기념관"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "National Museum of Korea",
+   "answer": "국립중앙박물관",
+   "before": "국립중앙박물관",
+   "after_kakao": "국립중앙박물관",
+   "after_kakao_cands": [
+    "국립중앙박물관",
+    "국립중앙박물관 특별전시실1",
+    "국립중앙박물관 전통마당"
+   ],
+   "after": "국립중앙박물관",
+   "after_cands": [
+    "국립중앙박물관",
+    "국립중앙박물관 특별전시실1",
+    "국립중앙박물관 전통마당"
+   ],
+   "after_sentence": "국립중앙박물관",
+   "after_sentence_cands": [
+    "국립중앙박물관",
+    "국립중앙박물관 특별전시실1",
+    "국립중앙박물관 전통마당"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Seoul Forest",
+   "answer": "서울숲",
+   "before": "홍릉시험림",
+   "after_kakao": "서울숲 은행나무숲",
+   "after_kakao_cands": [
+    "서울숲 은행나무숲",
+    "홍릉시험림",
+    "메타세쿼이아길"
+   ],
+   "after": "서울숲 은행나무숲",
+   "after_cands": [
+    "서울숲 은행나무숲",
+    "홍릉시험림",
+    "메타세쿼이아길"
+   ],
+   "after_sentence": "서울숲 은행나무숲",
+   "after_sentence_cands": [
+    "서울숲 은행나무숲",
+    "홍릉시험림",
+    "메타세쿼이아길"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Olympic Park",
+   "answer": "올림픽공원",
+   "before": "올림픽공원",
+   "after_kakao": "올림픽공원",
+   "after_kakao_cands": [
+    "올림픽공원",
+    "올림픽공원역 5호선",
+    "스마일에너지 올림픽공원주유소"
+   ],
+   "after": "올림픽공원",
+   "after_cands": [
+    "올림픽공원",
+    "올림픽공원역 5호선",
+    "스마일에너지 올림픽공원주유소"
+   ],
+   "after_sentence": "올림픽공원",
+   "after_sentence_cands": [
+    "올림픽공원",
+    "올림픽공원역 5호선",
+    "스마일에너지 올림픽공원주유소"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Garosu-gil",
+   "answer": "가로수길",
+   "before": "",
+   "after_kakao": "",
+   "after_kakao_cands": [],
+   "after": "Apple 가로수길",
+   "after_cands": [
+    "Apple 가로수길",
+    "이솝 가로수길점",
+    "다이소 신사가로수길점"
+   ],
+   "after_sentence": "Apple 가로수길",
+   "after_sentence_cands": [
+    "Apple 가로수길",
+    "이솝 가로수길점",
+    "다이소 신사가로수길점"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Common Ground",
+   "answer": "커먼그라운드",
+   "before": "커먼그라운드",
+   "after_kakao": "커먼그라운드",
+   "after_kakao_cands": [
+    "커먼그라운드",
+    "커먼그라운드",
+    "커먼그라운드교회"
+   ],
+   "after": "커먼그라운드",
+   "after_cands": [
+    "커먼그라운드",
+    "커먼그라운드",
+    "커먼그라운드교회"
+   ],
+   "after_sentence": "커먼그라운드",
+   "after_sentence_cands": [
+    "커먼그라운드",
+    "커먼그라운드",
+    "커먼그라운드교회"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Gukje Market",
+   "answer": "국제시장",
+   "before": "국제시장",
+   "after_kakao": "국제시장",
+   "after_kakao_cands": [
+    "국제시장",
+    "국제시장먹자골목",
+    "국제수산물도매시장 도매장동"
+   ],
+   "after": "국제시장",
+   "after_cands": [
+    "국제시장",
+    "국제시장먹자골목",
+    "국제수산물도매시장 도매장동"
+   ],
+   "after_sentence": "국제시장",
+   "after_sentence_cands": [
+    "국제시장",
+    "국제시장먹자골목",
+    "국제수산물도매시장 도매장동"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "BIFF Square",
+   "answer": "BIFF광장",
+   "before": "유라리광장",
+   "after_kakao": "BIFF광장",
+   "after_kakao_cands": [
+    "BIFF광장",
+    "유라리광장",
+    "부산역광장"
+   ],
+   "after": "BIFF광장",
+   "after_cands": [
+    "BIFF광장",
+    "유라리광장",
+    "부산역광장"
+   ],
+   "after_sentence": "BIFF광장",
+   "after_sentence_cands": [
+    "BIFF광장",
+    "유라리광장",
+    "부산역광장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Yongdusan Park",
+   "answer": "용두산공원",
+   "before": "용두산공원",
+   "after_kakao": "용두산공원",
+   "after_kakao_cands": [
+    "용두산공원",
+    "용두산공원 에스컬레이터",
+    "용두산 생태공원"
+   ],
+   "after": "용두산공원",
+   "after_cands": [
+    "용두산공원",
+    "용두산공원 에스컬레이터",
+    "용두산 생태공원"
+   ],
+   "after_sentence": "용두산공원",
+   "after_sentence_cands": [
+    "용두산공원",
+    "용두산공원 에스컬레이터",
+    "용두산 생태공원"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Songjeong Beach",
+   "answer": "송정해수욕장",
+   "before": "송정해수욕장",
+   "after_kakao": "송정해수욕장",
+   "after_kakao_cands": [
+    "송정해수욕장",
+    "송정해변",
+    "하운드 송정해수욕장"
+   ],
+   "after": "송정해수욕장",
+   "after_cands": [
+    "송정해수욕장",
+    "송정해변",
+    "하운드 송정해수욕장"
+   ],
+   "after_sentence": "송정해수욕장",
+   "after_sentence_cands": [
+    "송정해수욕장",
+    "송정해변",
+    "하운드 송정해수욕장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Dadaepo Beach",
+   "answer": "다대포해수욕장",
+   "before": "다대포해수욕장",
+   "after_kakao": "다대포해수욕장",
+   "after_kakao_cands": [
+    "다대포해수욕장",
+    "다대포해수욕장역 부산1호선",
+    "다대포해변공원"
+   ],
+   "after": "다대포해수욕장",
+   "after_cands": [
+    "다대포해수욕장",
+    "다대포해수욕장역 부산1호선",
+    "다대포해변공원"
+   ],
+   "after_sentence": "다대포해수욕장",
+   "after_sentence_cands": [
+    "다대포해수욕장",
+    "다대포해수욕장역 부산1호선",
+    "다대포해변공원"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Oryukdo Skywalk",
+   "answer": "오륙도",
+   "before": "오륙도스카이워크",
+   "after_kakao": "오륙도스카이워크",
+   "after_kakao_cands": [
+    "오륙도스카이워크",
+    "오륙도스카이워크 공영주차장"
+   ],
+   "after": "오륙도스카이워크",
+   "after_cands": [
+    "오륙도스카이워크",
+    "오륙도스카이워크 공영주차장"
+   ],
+   "after_sentence": "오륙도스카이워크",
+   "after_sentence_cands": [
+    "오륙도스카이워크",
+    "오륙도스카이워크 공영주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Igidae Coastal Walk",
+   "answer": "이기대",
+   "before": "",
+   "after_kakao": "",
+   "after_kakao_cands": [],
+   "after": "이기대해안산책로",
+   "after_cands": [
+    "이기대해안산책로"
+   ],
+   "after_sentence": "이기대해안산책로",
+   "after_sentence_cands": [
+    "이기대해안산책로"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Jeonpo Cafe Street",
+   "answer": "전포",
+   "before": "전포카페거리",
+   "after_kakao": "전포카페거리",
+   "after_kakao_cands": [
+    "전포카페거리",
+    "연운당 전포카페거리점",
+    "산반들돼지국밥 서면전포카페거리본점"
+   ],
+   "after": "전포카페거리",
+   "after_cands": [
+    "전포카페거리",
+    "연운당 전포카페거리점",
+    "산반들돼지국밥 서면전포카페거리본점"
+   ],
+   "after_sentence": "전포카페거리",
+   "after_sentence_cands": [
+    "전포카페거리",
+    "연운당 전포카페거리점",
+    "산반들돼지국밥 서면전포카페거리본점"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Busan Citizens Park",
+   "answer": "부산시민공원",
+   "before": "부산시민공원",
+   "after_kakao": "부산시민공원",
+   "after_kakao_cands": [
+    "부산시민공원",
+    "금정산국립공원시민추진본부",
+    "만덕협성파크 경로당"
+   ],
+   "after": "부산시민공원",
+   "after_cands": [
+    "부산시민공원",
+    "금정산국립공원시민추진본부",
+    "만덕협성파크 경로당"
+   ],
+   "after_sentence": "부산시민공원",
+   "after_sentence_cands": [
+    "부산시민공원",
+    "금정산국립공원시민추진본부",
+    "만덕협성파크 경로당"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Cheongsapo",
+   "answer": "청사포",
+   "before": "청사포다릿돌전망대",
+   "after_kakao": "청사포다릿돌전망대",
+   "after_kakao_cands": [
+    "청사포다릿돌전망대",
+    "청사포역",
+    "해운대블루라인파크 청사포정거장"
+   ],
+   "after": "청사포다릿돌전망대",
+   "after_cands": [
+    "청사포다릿돌전망대",
+    "청사포역",
+    "해운대블루라인파크 청사포정거장"
+   ],
+   "after_sentence": "청사포다릿돌전망대",
+   "after_sentence_cands": [
+    "청사포다릿돌전망대",
+    "청사포역",
+    "해운대블루라인파크 청사포정거장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Daereungwon Tomb Complex",
+   "answer": "대릉원",
+   "before": "대릉원",
+   "after_kakao": "대릉원",
+   "after_kakao_cands": [
+    "대릉원"
+   ],
+   "after": "대릉원",
+   "after_cands": [
+    "대릉원"
+   ],
+   "after_sentence": "대릉원",
+   "after_sentence_cands": [
+    "대릉원"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Woljeonggyo Bridge",
+   "answer": "월정교",
+   "before": "월정교",
+   "after_kakao": "월정교",
+   "after_kakao_cands": [
+    "월정교",
+    "월정교",
+    "월정교"
+   ],
+   "after": "월정교",
+   "after_cands": [
+    "월정교",
+    "월정교",
+    "월정교"
+   ],
+   "after_sentence": "월정교",
+   "after_sentence_cands": [
+    "월정교",
+    "월정교",
+    "월정교"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Donggung Palace and Wolji Pond",
+   "answer": "동궁과 월지",
+   "before": "동궁과월지",
+   "after_kakao": "동궁과월지",
+   "after_kakao_cands": [
+    "동궁과월지",
+    "동궁과월지 연꽃단지",
+    "동궁과월지 연꽃단지 노상주차장"
+   ],
+   "after": "동궁과월지",
+   "after_cands": [
+    "동궁과월지",
+    "동궁과월지 연꽃단지",
+    "동궁과월지 연꽃단지 노상주차장"
+   ],
+   "after_sentence": "동궁과월지",
+   "after_sentence_cands": [
+    "동궁과월지",
+    "동궁과월지 연꽃단지",
+    "동궁과월지 연꽃단지 노상주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Hwangnidan-gil",
+   "answer": "황리단길",
+   "before": "",
+   "after_kakao": "",
+   "after_kakao_cands": [],
+   "after": "황리단길",
+   "after_cands": [
+    "황리단길",
+    "행리단길",
+    "경주 황리단길"
+   ],
+   "after_sentence": "황리단길",
+   "after_sentence_cands": [
+    "황리단길",
+    "행리단길",
+    "경주 황리단길"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Andong Hahoe Village",
+   "answer": "하회마을",
+   "before": "안동하회마을",
+   "after_kakao": "안동하회마을",
+   "after_kakao_cands": [
+    "안동하회마을",
+    "안동하회마을 주차장",
+    "안동하회마을 임시주차장"
+   ],
+   "after": "안동하회마을",
+   "after_cands": [
+    "안동하회마을",
+    "안동하회마을 주차장",
+    "안동하회마을 임시주차장"
+   ],
+   "after_sentence": "안동하회마을",
+   "after_sentence_cands": [
+    "안동하회마을",
+    "안동하회마을 주차장",
+    "안동하회마을 임시주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Boseong Green Tea Field",
+   "answer": "보성녹차밭",
+   "before": "녹차밭펜션",
+   "after_kakao": "보성녹차밭 1주차장",
+   "after_kakao_cands": [
+    "보성녹차밭 1주차장",
+    "녹차밭펜션",
+    "보성녹차밭 3주차장"
+   ],
+   "after": "녹차골보성향토시장",
+   "after_cands": [
+    "녹차골보성향토시장",
+    "녹차골보성향토시장 상인회사무실",
+    "보성녹차밭 1주차장"
+   ],
+   "after_sentence": "녹차골보성향토시장",
+   "after_sentence_cands": [
+    "녹차골보성향토시장",
+    "녹차골보성향토시장 상인회사무실",
+    "보성녹차밭 1주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Suncheon Bay Wetland",
+   "answer": "순천만",
+   "before": "순천만습지",
+   "after_kakao": "순천만습지",
+   "after_kakao_cands": [
+    "순천만습지",
+    "순천만습지 순천만갈대군락지",
+    "순천만습지 대여소"
+   ],
+   "after": "순천만습지",
+   "after_cands": [
+    "순천만습지",
+    "순천만습지 순천만갈대군락지",
+    "순천만습지 대여소"
+   ],
+   "after_sentence": "순천만습지",
+   "after_sentence_cands": [
+    "순천만습지",
+    "순천만습지 순천만갈대군락지",
+    "순천만습지 대여소"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Damyang Juknokwon",
+   "answer": "죽녹원",
+   "before": "죽녹원",
+   "after_kakao": "죽녹원",
+   "after_kakao_cands": [
+    "죽녹원",
+    "담양죽녹원국수",
+    "죽녹원 고등어쌈밥"
+   ],
+   "after": "죽녹원",
+   "after_cands": [
+    "죽녹원",
+    "담양죽녹원국수",
+    "죽녹원 고등어쌈밥"
+   ],
+   "after_sentence": "죽녹원",
+   "after_sentence_cands": [
+    "죽녹원",
+    "담양죽녹원국수",
+    "죽녹원 고등어쌈밥"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Gyeonggijeon Shrine",
+   "answer": "경기전",
+   "before": "경기전",
+   "after_kakao": "경기전",
+   "after_kakao_cands": [
+    "경기전"
+   ],
+   "after": "경기전",
+   "after_cands": [
+    "경기전"
+   ],
+   "after_sentence": "경기전",
+   "after_sentence_cands": [
+    "경기전"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Sokcho Jungang Market",
+   "answer": "속초관광수산시장",
+   "before": "중앙시장입구삼거리",
+   "after_kakao": "속초중앙시장센텀마크",
+   "after_kakao_cands": [
+    "속초중앙시장센텀마크",
+    "속초중앙시장 생감자옹심이",
+    "중앙시장입구삼거리"
+   ],
+   "after": "속초중앙시장센텀마크",
+   "after_cands": [
+    "속초중앙시장센텀마크",
+    "속초중앙시장 생감자옹심이",
+    "중앙시장입구삼거리"
+   ],
+   "after_sentence": "속초중앙시장센텀마크",
+   "after_sentence_cands": [
+    "속초중앙시장센텀마크",
+    "속초중앙시장 생감자옹심이",
+    "중앙시장입구삼거리"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Seoraksan National Park",
+   "answer": "설악산",
+   "before": "설악산국립공원 남설악탐방지원센터",
+   "after_kakao": "설악산국립공원 남설악탐방지원센터",
+   "after_kakao_cands": [
+    "설악산국립공원 남설악탐방지원센터",
+    "설악산국립공원사무소",
+    "설악산국립공원 설악동야영장"
+   ],
+   "after": "설악산국립공원 남설악탐방지원센터",
+   "after_cands": [
+    "설악산국립공원 남설악탐방지원센터",
+    "설악산국립공원사무소",
+    "설악산국립공원 설악동야영장"
+   ],
+   "after_sentence": "설악산국립공원 남설악탐방지원센터",
+   "after_sentence_cands": [
+    "설악산국립공원 남설악탐방지원센터",
+    "설악산국립공원사무소",
+    "설악산국립공원 설악동야영장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Petite France",
+   "answer": "쁘띠프랑스",
+   "before": "쁘띠프랑스",
+   "after_kakao": "쁘띠프랑스",
+   "after_kakao_cands": [
+    "쁘띠프랑스",
+    "쁘띠프랑스 헤어살롱2호점",
+    "쁘띠프랑스 주차장"
+   ],
+   "after": "쁘띠프랑스",
+   "after_cands": [
+    "쁘띠프랑스",
+    "쁘띠프랑스 헤어살롱2호점",
+    "쁘띠프랑스 주차장"
+   ],
+   "after_sentence": "쁘띠프랑스",
+   "after_sentence_cands": [
+    "쁘띠프랑스",
+    "쁘띠프랑스 헤어살롱2호점",
+    "쁘띠프랑스 주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Garden of Morning Calm",
+   "answer": "아침고요수목원",
+   "before": "아침고요수목원 입구",
+   "after_kakao": "아침고요수목원 입구",
+   "after_kakao_cands": [
+    "아침고요수목원 입구"
+   ],
+   "after": "아침고요수목원 입구",
+   "after_cands": [
+    "아침고요수목원 입구"
+   ],
+   "after_sentence": "아침고요수목원 입구",
+   "after_sentence_cands": [
+    "아침고요수목원 입구"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Hyeopjae Beach",
+   "answer": "협재해수욕장",
+   "before": "협재해수욕장",
+   "after_kakao": "협재해수욕장",
+   "after_kakao_cands": [
+    "협재해수욕장",
+    "협재해변펜션",
+    "협재해수욕장 1주차장"
+   ],
+   "after": "협재해수욕장",
+   "after_cands": [
+    "협재해수욕장",
+    "협재해변펜션",
+    "협재해수욕장 1주차장"
+   ],
+   "after_sentence": "협재해수욕장",
+   "after_sentence_cands": [
+    "협재해수욕장",
+    "협재해변펜션",
+    "협재해수욕장 1주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Manjanggul Cave",
+   "answer": "만장굴",
+   "before": "만장굴",
+   "after_kakao": "만장굴",
+   "after_kakao_cands": [
+    "만장굴"
+   ],
+   "after": "만장굴",
+   "after_cands": [
+    "만장굴"
+   ],
+   "after_sentence": "만장굴",
+   "after_sentence_cands": [
+    "만장굴"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Jeongbang Waterfall",
+   "answer": "정방폭포",
+   "before": "정방폭포",
+   "after_kakao": "정방폭포",
+   "after_kakao_cands": [
+    "정방폭포",
+    "정방폭포기념품점",
+    "정방폭포 주차장"
+   ],
+   "after": "정방폭포",
+   "after_cands": [
+    "정방폭포",
+    "정방폭포기념품점",
+    "정방폭포 주차장"
+   ],
+   "after_sentence": "정방폭포",
+   "after_sentence_cands": [
+    "정방폭포",
+    "정방폭포기념품점",
+    "정방폭포 주차장"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Osulloc Tea Museum",
+   "answer": "오설록",
+   "before": "오설록 티뮤지엄",
+   "after_kakao": "오설록 티뮤지엄",
+   "after_kakao_cands": [
+    "오설록 티뮤지엄",
+    "오설록티뮤지엄 주차장 2 전기차충전소"
+   ],
+   "after": "오설록 티뮤지엄",
+   "after_cands": [
+    "오설록 티뮤지엄",
+    "오설록티뮤지엄 주차장 2 전기차충전소"
+   ],
+   "after_sentence": "오설록 티뮤지엄",
+   "after_sentence_cands": [
+    "오설록 티뮤지엄",
+    "오설록티뮤지엄 주차장 2 전기차충전소"
+   ]
+  },
+  {
+   "group": "덜 유명",
+   "english": "Daegu Seomun Market",
+   "answer": "서문시장",
+   "before": "서문시장 2지구",
+   "after_kakao": "서문시장 2지구",
+   "after_kakao_cands": [
+    "서문시장 2지구",
+    "서문시장역 대구3호선",
+    "서문시장약국"
+   ],
+   "after": "대구 서문시장 & 서문시장 야시장",
+   "after_cands": [
+    "대구 서문시장 & 서문시장 야시장",
+    "서문시장 2지구",
+    "서문시장역 대구3호선"
+   ],
+   "after_sentence": "대구 서문시장 & 서문시장 야시장",
+   "after_sentence_cands": [
+    "대구 서문시장 & 서문시장 야시장",
+    "서문시장 2지구",
+    "서문시장역 대구3호선"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Changgyeonggung Palace",
+   "answer": "창경궁",
+   "before": "창경궁",
+   "after_kakao": "창경궁",
+   "after_kakao_cands": [
+    "창경궁",
+    "창경궁 주차장"
+   ],
+   "after": "창경궁",
+   "after_cands": [
+    "창경궁",
+    "창경궁 주차장"
+   ],
+   "after_sentence": "창경궁",
+   "after_sentence_cands": [
+    "창경궁",
+    "창경궁 주차장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Jongmyo Shrine",
+   "answer": "종묘",
+   "before": "종묘",
+   "after_kakao": "종묘",
+   "after_kakao_cands": [
+    "종묘",
+    "대가야종묘"
+   ],
+   "after": "종묘",
+   "after_cands": [
+    "종묘",
+    "대가야종묘"
+   ],
+   "after_sentence": "종묘",
+   "after_sentence_cands": [
+    "종묘",
+    "대가야종묘"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Namsangol Hanok Village",
+   "answer": "남산골한옥마을",
+   "before": "남산골한옥마을",
+   "after_kakao": "남산골한옥마을",
+   "after_kakao_cands": [
+    "남산골한옥마을",
+    "남산골한옥마을 천우각",
+    "남산골한옥마을 정문 개방화장실"
+   ],
+   "after": "남산골한옥마을",
+   "after_cands": [
+    "남산골한옥마을",
+    "남산골한옥마을 천우각",
+    "남산골한옥마을 정문 개방화장실"
+   ],
+   "after_sentence": "남산골한옥마을",
+   "after_sentence_cands": [
+    "남산골한옥마을",
+    "남산골한옥마을 천우각",
+    "남산골한옥마을 정문 개방화장실"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Seoul Grand Park",
+   "answer": "서울대공원",
+   "before": "서울 어린이 대공원 놀이 동산",
+   "after_kakao": "서울 어린이 대공원 놀이 동산",
+   "after_kakao_cands": [
+    "서울 어린이 대공원 놀이 동산",
+    "서울어린이대공원",
+    "어린이대공원역 7호선"
+   ],
+   "after": "서울 어린이 대공원 놀이 동산",
+   "after_cands": [
+    "서울 어린이 대공원 놀이 동산",
+    "서울어린이대공원",
+    "어린이대공원역 7호선"
+   ],
+   "after_sentence": "서울 어린이 대공원 놀이 동산",
+   "after_sentence_cands": [
+    "서울 어린이 대공원 놀이 동산",
+    "서울어린이대공원",
+    "어린이대공원역 7호선"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Everland",
+   "answer": "에버랜드",
+   "before": "에버랜드",
+   "after_kakao": "에버랜드",
+   "after_kakao_cands": [
+    "에버랜드",
+    "에버랜드장미축제",
+    "에버랜드 매표소"
+   ],
+   "after": "에버랜드",
+   "after_cands": [
+    "에버랜드",
+    "에버랜드장미축제",
+    "에버랜드 매표소"
+   ],
+   "after_sentence": "에버랜드",
+   "after_sentence_cands": [
+    "에버랜드",
+    "에버랜드장미축제",
+    "에버랜드 매표소"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Hongdae",
+   "answer": "홍대",
+   "before": "홍대입구역 2호선",
+   "after_kakao": "홍대입구역 2호선",
+   "after_kakao_cands": [
+    "홍대입구역 2호선",
+    "CGV 홍대",
+    "L7 홍대 바이 롯데호텔"
+   ],
+   "after": "홍대입구역 2호선",
+   "after_cands": [
+    "홍대입구역 2호선",
+    "CGV 홍대",
+    "L7 홍대 바이 롯데호텔"
+   ],
+   "after_sentence": "홍대입구역 2호선",
+   "after_sentence_cands": [
+    "홍대입구역 2호선",
+    "CGV 홍대",
+    "L7 홍대 바이 롯데호텔"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Itaewon",
+   "answer": "이태원",
+   "before": "경리단길",
+   "after_kakao": "이태원거리",
+   "after_kakao_cands": [
+    "이태원거리",
+    "경리단길",
+    "한국숲정원"
+   ],
+   "after": "이태원거리",
+   "after_cands": [
+    "이태원거리",
+    "경리단길",
+    "한국숲정원"
+   ],
+   "after_sentence": "이태원거리",
+   "after_sentence_cands": [
+    "이태원거리",
+    "경리단길",
+    "한국숲정원"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Noryangjin Fish Market",
+   "answer": "노량진수산",
+   "before": "노량진수산물도매시장",
+   "after_kakao": "노량진수산물도매시장",
+   "after_kakao_cands": [
+    "노량진수산물도매시장",
+    "노량진수산시장성당",
+    "노량진수산물도매시장 남 3문"
+   ],
+   "after": "노량진수산물도매시장",
+   "after_cands": [
+    "노량진수산물도매시장",
+    "노량진수산시장성당",
+    "노량진수산물도매시장 남 3문"
+   ],
+   "after_sentence": "노량진수산물도매시장",
+   "after_sentence_cands": [
+    "노량진수산물도매시장",
+    "노량진수산시장성당",
+    "노량진수산물도매시장 남 3문"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Bukhansan National Park",
+   "answer": "북한산",
+   "before": "북한산국립공원",
+   "after_kakao": "북한산국립공원",
+   "after_kakao_cands": [
+    "북한산국립공원",
+    "북한산국립공원 북한산성탐방지원센터",
+    "북한산국립공원사무소"
+   ],
+   "after": "북한산국립공원",
+   "after_cands": [
+    "북한산국립공원",
+    "북한산국립공원 북한산성탐방지원센터",
+    "북한산국립공원사무소"
+   ],
+   "after_sentence": "북한산국립공원",
+   "after_sentence_cands": [
+    "북한산국립공원",
+    "북한산국립공원 북한산성탐방지원센터",
+    "북한산국립공원사무소"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Ttukseom Hangang Park",
+   "answer": "뚝섬한강공원",
+   "before": "뚝섬한강공원",
+   "after_kakao": "뚝섬한강공원",
+   "after_kakao_cands": [
+    "뚝섬한강공원",
+    "뚝섬한강공원 능소화군락지",
+    "뚝섬한강공원 눈썰매장"
+   ],
+   "after": "뚝섬한강공원",
+   "after_cands": [
+    "뚝섬한강공원",
+    "뚝섬한강공원 능소화군락지",
+    "뚝섬한강공원 눈썰매장"
+   ],
+   "after_sentence": "뚝섬한강공원",
+   "after_sentence_cands": [
+    "뚝섬한강공원",
+    "뚝섬한강공원 능소화군락지",
+    "뚝섬한강공원 눈썰매장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Haeundae Market",
+   "answer": "해운대시장|해운대전통시장",
+   "before": "해운대전통시장",
+   "after_kakao": "해운대전통시장",
+   "after_kakao_cands": [
+    "해운대전통시장",
+    "반여농산물도매시장",
+    "좌동재래시장"
+   ],
+   "after": "해운대전통시장",
+   "after_cands": [
+    "해운대전통시장",
+    "반여농산물도매시장",
+    "좌동재래시장"
+   ],
+   "after_sentence": "해운대전통시장",
+   "after_sentence_cands": [
+    "해운대전통시장",
+    "반여농산물도매시장",
+    "좌동재래시장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Bupyeong Kkangtong Market",
+   "answer": "깡통시장",
+   "before": "부평깡통시장",
+   "after_kakao": "부평깡통시장",
+   "after_kakao_cands": [
+    "부평깡통시장",
+    "부평깡통시장 상인회",
+    "부평깡통시장 어묵특화거리"
+   ],
+   "after": "부평깡통시장",
+   "after_cands": [
+    "부평깡통시장",
+    "부평깡통시장 상인회",
+    "부평깡통시장 어묵특화거리"
+   ],
+   "after_sentence": "부평깡통시장",
+   "after_sentence_cands": [
+    "부평깡통시장",
+    "부평깡통시장 상인회",
+    "부평깡통시장 어묵특화거리"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Busan Museum of Art",
+   "answer": "부산시립미술관",
+   "before": "부산시립미술관",
+   "after_kakao": "부산시립미술관",
+   "after_kakao_cands": [
+    "부산시립미술관",
+    "부산현대미술관 모카이브",
+    "동아대학교 석당미술관"
+   ],
+   "after": "부산박물관",
+   "after_cands": [
+    "부산박물관",
+    "부산박물관 문화체험관",
+    "부산장난감박물관"
+   ],
+   "after_sentence": "부산박물관",
+   "after_sentence_cands": [
+    "부산박물관",
+    "부산박물관 문화체험관",
+    "부산장난감박물관"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Songdo Beach",
+   "answer": "송도해수욕장",
+   "before": "페어필드 바이메리어트 부산송도비치",
+   "after_kakao": "송도해수욕장",
+   "after_kakao_cands": [
+    "송도해수욕장",
+    "포항송도해수욕장",
+    "송도해수욕장 스카이워크"
+   ],
+   "after": "송도해수욕장",
+   "after_cands": [
+    "송도해수욕장",
+    "포항송도해수욕장",
+    "송도해수욕장 스카이워크"
+   ],
+   "after_sentence": "송도해수욕장",
+   "after_sentence_cands": [
+    "송도해수욕장",
+    "포항송도해수욕장",
+    "송도해수욕장 스카이워크"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Seokguram Grotto",
+   "answer": "석굴암",
+   "before": "석굴암",
+   "after_kakao": "석굴암",
+   "after_kakao_cands": [
+    "석굴암",
+    "석굴암",
+    "석굴암"
+   ],
+   "after": "석굴암",
+   "after_cands": [
+    "석굴암",
+    "석굴암",
+    "석굴암"
+   ],
+   "after_sentence": "석굴암",
+   "after_sentence_cands": [
+    "석굴암",
+    "석굴암",
+    "석굴암"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Anapji Pond",
+   "answer": "월지",
+   "before": "동궁과월지",
+   "after_kakao": "동궁과월지",
+   "after_kakao_cands": [
+    "동궁과월지"
+   ],
+   "after": "동궁과월지",
+   "after_cands": [
+    "동궁과월지"
+   ],
+   "after_sentence": "동궁과월지",
+   "after_sentence_cands": [
+    "동궁과월지"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Odongdo Island",
+   "answer": "오동도",
+   "before": "오동도",
+   "after_kakao": "오동도",
+   "after_kakao_cands": [
+    "오동도",
+    "오동도",
+    "오동도"
+   ],
+   "after": "오동도",
+   "after_cands": [
+    "오동도",
+    "오동도",
+    "오동도"
+   ],
+   "after_sentence": "오동도",
+   "after_sentence_cands": [
+    "오동도",
+    "오동도",
+    "오동도"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Jinju Fortress",
+   "answer": "진주성",
+   "before": "진주성",
+   "after_kakao": "진주성",
+   "after_kakao_cands": [
+    "진주성",
+    "국가유산 미디어아트 진주성",
+    "진주성 공영주차장"
+   ],
+   "after": "진주성",
+   "after_cands": [
+    "진주성",
+    "국가유산 미디어아트 진주성",
+    "진주성 공영주차장"
+   ],
+   "after_sentence": "진주성",
+   "after_sentence_cands": [
+    "진주성",
+    "국가유산 미디어아트 진주성",
+    "진주성 공영주차장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Dongpirang Village",
+   "answer": "동피랑",
+   "before": "동피랑벽화마을",
+   "after_kakao": "동피랑벽화마을",
+   "after_kakao_cands": [
+    "동피랑벽화마을",
+    "동피랑마을 동포루",
+    "CU 동피랑벽화마을점 ATM"
+   ],
+   "after": "동피랑벽화마을",
+   "after_cands": [
+    "동피랑벽화마을",
+    "동피랑마을 동포루",
+    "CU 동피랑벽화마을점 ATM"
+   ],
+   "after_sentence": "동피랑벽화마을",
+   "after_sentence_cands": [
+    "동피랑벽화마을",
+    "동피랑마을 동포루",
+    "CU 동피랑벽화마을점 ATM"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Anmok Beach",
+   "answer": "안목",
+   "before": "안목해변",
+   "after_kakao": "안목해변",
+   "after_kakao_cands": [
+    "안목해변",
+    "안목해변술집 문문",
+    "안목해변주차장"
+   ],
+   "after": "안목해변",
+   "after_cands": [
+    "안목해변",
+    "안목해변술집 문문",
+    "안목해변주차장"
+   ],
+   "after_sentence": "안목해변",
+   "after_sentence_cands": [
+    "안목해변",
+    "안목해변술집 문문",
+    "안목해변주차장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Jeongdongjin",
+   "answer": "정동진",
+   "before": "진사복집",
+   "after_kakao": "진이용원",
+   "after_kakao_cands": [
+    "진이용원",
+    "성진이엔씨",
+    "진사복집"
+   ],
+   "after": "정동진 해변",
+   "after_cands": [
+    "정동진 해변",
+    "정동진역",
+    "정동진주유소"
+   ],
+   "after_sentence": "정동진 해변",
+   "after_sentence_cands": [
+    "정동진 해변",
+    "정동진역",
+    "정동진주유소"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Naksansa Temple",
+   "answer": "낙산사",
+   "before": "낙산사",
+   "after_kakao": "낙산사",
+   "after_kakao_cands": [
+    "낙산사",
+    "낙산사원장",
+    "낙산사 홍련암"
+   ],
+   "after": "낙산사",
+   "after_cands": [
+    "낙산사",
+    "낙산사원장",
+    "낙산사 홍련암"
+   ],
+   "after_sentence": "낙산사",
+   "after_sentence_cands": [
+    "낙산사",
+    "낙산사원장",
+    "낙산사 홍련암"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Seongeup Folk Village",
+   "answer": "성읍민속마을",
+   "before": "제주성읍마을",
+   "after_kakao": "성읍민속마을",
+   "after_kakao_cands": [
+    "성읍민속마을",
+    "제주성읍마을",
+    "성읍민속촌교차로"
+   ],
+   "after": "성읍민속마을",
+   "after_cands": [
+    "성읍민속마을",
+    "제주성읍마을",
+    "성읍민속촌교차로"
+   ],
+   "after_sentence": "성읍민속마을",
+   "after_sentence_cands": [
+    "성읍민속마을",
+    "제주성읍마을",
+    "성읍민속촌교차로"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Bijarim Forest",
+   "answer": "비자림",
+   "before": "비자림",
+   "after_kakao": "비자림",
+   "after_kakao_cands": [
+    "비자림"
+   ],
+   "after": "비자림",
+   "after_cands": [
+    "비자림"
+   ],
+   "after_sentence": "비자림",
+   "after_sentence_cands": [
+    "비자림"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Camellia Hill",
+   "answer": "카멜리아힐",
+   "before": "카멜리아힐",
+   "after_kakao": "카멜리아힐",
+   "after_kakao_cands": [
+    "카멜리아힐",
+    "카멜리아힐",
+    "카멜리아힐"
+   ],
+   "after": "카멜리아힐",
+   "after_cands": [
+    "카멜리아힐",
+    "카멜리아힐",
+    "카멜리아힐"
+   ],
+   "after_sentence": "카멜리아힐",
+   "after_sentence_cands": [
+    "카멜리아힐",
+    "카멜리아힐",
+    "카멜리아힐"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Dongmun Market",
+   "answer": "동문시장",
+   "before": "제주동문시장",
+   "after_kakao": "제주동문시장",
+   "after_kakao_cands": [
+    "제주동문시장",
+    "제주동문재래야시장",
+    "제주동문수산시장"
+   ],
+   "after": "제주동문시장",
+   "after_cands": [
+    "제주동문시장",
+    "제주동문재래야시장",
+    "제주동문수산시장"
+   ],
+   "after_sentence": "제주동문시장",
+   "after_sentence_cands": [
+    "제주동문시장",
+    "제주동문재래야시장",
+    "제주동문수산시장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Incheon Chinatown",
+   "answer": "차이나타운",
+   "before": "어반스테이 인천차이나타운",
+   "after_kakao": "어반스테이 인천차이나타운",
+   "after_kakao_cands": [
+    "어반스테이 인천차이나타운",
+    "인천차이나타운 삼국지벽화거리",
+    "홍두병 차이나타운점"
+   ],
+   "after": "인천차이나타운",
+   "after_cands": [
+    "인천차이나타운",
+    "어반스테이 인천차이나타운",
+    "인천차이나타운 삼국지벽화거리"
+   ],
+   "after_sentence": "인천차이나타운",
+   "after_sentence_cands": [
+    "인천차이나타운",
+    "어반스테이 인천차이나타운",
+    "인천차이나타운 삼국지벽화거리"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Wolmido",
+   "answer": "월미도",
+   "before": "월미도",
+   "after_kakao": "월미도",
+   "after_kakao_cands": [
+    "월미도",
+    "베니키아 월미도더블리스호텔",
+    "월미도선착장"
+   ],
+   "after": "월미도",
+   "after_cands": [
+    "월미도",
+    "베니키아 월미도더블리스호텔",
+    "월미도선착장"
+   ],
+   "after_sentence": "월미도",
+   "after_sentence_cands": [
+    "월미도",
+    "베니키아 월미도더블리스호텔",
+    "월미도선착장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Kim Kwang-seok Street",
+   "answer": "김광석",
+   "before": "",
+   "after_kakao": "",
+   "after_kakao_cands": [],
+   "after": "",
+   "after_cands": [],
+   "after_sentence": "",
+   "after_sentence_cands": []
+  },
+  {
+   "group": "처음 보는",
+   "english": "Gyeongpo Beach",
+   "answer": "경포",
+   "before": "경포해수욕장",
+   "after_kakao": "경포해수욕장",
+   "after_kakao_cands": [
+    "경포해수욕장",
+    "경포해변 중앙광장",
+    "경포해변인증센터"
+   ],
+   "after": "경포해수욕장",
+   "after_cands": [
+    "경포해수욕장",
+    "경포해변 중앙광장",
+    "경포해변인증센터"
+   ],
+   "after_sentence": "경포해수욕장",
+   "after_sentence_cands": [
+    "경포해수욕장",
+    "경포해변 중앙광장",
+    "경포해변인증센터"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Ojukheon",
+   "answer": "오죽헌",
+   "before": "오죽헌",
+   "after_kakao": "오죽헌",
+   "after_kakao_cands": [
+    "오죽헌",
+    "초당오죽헌소갈비찜",
+    "오죽헌충전소"
+   ],
+   "after": "오죽헌",
+   "after_cands": [
+    "오죽헌",
+    "초당오죽헌소갈비찜",
+    "오죽헌충전소"
+   ],
+   "after_sentence": "오죽헌",
+   "after_sentence_cands": [
+    "오죽헌",
+    "초당오죽헌소갈비찜",
+    "오죽헌충전소"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Yongmeori Coast",
+   "answer": "용머리해안",
+   "before": "용머리해안",
+   "after_kakao": "용머리해안",
+   "after_kakao_cands": [
+    "용머리해안",
+    "용머리해안 기후변화홍보관",
+    "용머리해안 공영주차장"
+   ],
+   "after": "용머리해안",
+   "after_cands": [
+    "용머리해안",
+    "용머리해안 기후변화홍보관",
+    "용머리해안 공영주차장"
+   ],
+   "after_sentence": "용머리해안",
+   "after_sentence_cands": [
+    "용머리해안",
+    "용머리해안 기후변화홍보관",
+    "용머리해안 공영주차장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Seonyudo Park",
+   "answer": "선유도공원",
+   "before": "선유도공원",
+   "after_kakao": "선유도공원",
+   "after_kakao_cands": [
+    "선유도공원",
+    "선유도디와이파크오피스텔",
+    "선유도공원 주차장"
+   ],
+   "after": "선유도공원",
+   "after_cands": [
+    "선유도공원",
+    "선유도디와이파크오피스텔",
+    "선유도공원 주차장"
+   ],
+   "after_sentence": "선유도공원",
+   "after_sentence_cands": [
+    "선유도공원",
+    "선유도디와이파크오피스텔",
+    "선유도공원 주차장"
+   ]
+  },
+  {
+   "group": "처음 보는",
+   "english": "Deoksugung Stonewall Road",
+   "answer": "덕수궁 돌담길",
+   "before": "",
+   "after_kakao": "",
+   "after_kakao_cands": [],
+   "after": "",
+   "after_cands": [],
+   "after_sentence": "",
+   "after_sentence_cands": []
+  },
+  {
+   "group": "처음 보는",
+   "english": "Tongin Market",
+   "answer": "통인시장",
+   "before": "통인시장",
+   "after_kakao": "통인시장",
+   "after_kakao_cands": [
+    "통인시장",
+    "통인시장육곳간축산물",
+    "통인시장사진관"
+   ],
+   "after": "통인시장",
+   "after_cands": [
+    "통인시장",
+    "통인시장육곳간축산물",
+    "통인시장사진관"
+   ],
+   "after_sentence": "통인시장",
+   "after_sentence_cands": [
+    "통인시장",
+    "통인시장육곳간축산물",
+    "통인시장사진관"
+   ]
+  }
+ ]
+}

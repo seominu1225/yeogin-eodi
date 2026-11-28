@@ -9,6 +9,8 @@ Streamlit은 버튼을 누르거나 입력이 바뀔 때마다 이 파일 전체
 """
 from __future__ import annotations
 
+import re
+
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -20,6 +22,7 @@ from core.intake import IntakeItem, decode_pasted, intake
 from core.serialize import load_trip
 from core.trip import TripState
 from locate.exif_reader import PhotoOpenError, open_image
+from locate.english_names import PlaceNameIndex
 from core.errors import ApiError
 from locate.image_match import (MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS, MSG_NEED_CITY_OR_NATION, NATION, BuildPaused,
                                 ImageMatcher, OpenClipEmbedder, kogl_text)
@@ -114,6 +117,16 @@ def _image_matcher_resource():
     except ImportError:
         return None
     return ImageMatcher(OpenClipEmbedder(), TourApiClient())
+
+
+@st.cache_resource(show_spinner=False)
+def _name_index_resource():
+    """영어 장소 이름 찾기용 TourAPI 국문 이름 목록 (scripts/build_place_names.py로 만든 파일). 없으면 None."""
+    return PlaceNameIndex.load()
+
+
+def get_name_index():
+    return None if is_demo() else _name_index_resource()
 
 
 def get_image_matcher():
@@ -227,7 +240,8 @@ def run_locate() -> None:
         def progress(step: str, i=i, num=num):
             bar.progress(i / len(pending), text=f"사진 {num} · {step}")
 
-        locator = Locator(get_searcher(), engine, area, progress, image_matcher=get_image_matcher())
+        locator = Locator(get_searcher(), engine, area, progress, image_matcher=get_image_matcher(),
+                          name_index=get_name_index())
         try:
             image = open_image(trip().photo_bytes[photo.photo_id])
         except PhotoOpenError:
@@ -586,10 +600,15 @@ def result_card(lp) -> None:
         st.markdown(f'<div class="ye-place-name">{esc(place.name)}</div>'
                     f'<div class="ye-muted">{esc(place.address)}</div>', unsafe_allow_html=True)
         label, desc = BASIS_TEXT.get(place.basis, ("", ""))
-        if place.basis == "ocr":
+        if place.basis == "ocr" and " → " in place.basis_text:   # 영어 이름 → 한국어 이름으로 바꿔 찾음
+            en, ko = place.basis_text.split(" → ", 1)
+            desc = f"사진 속 영어 '{en}' → 한국어 이름 " + josa(f"'{ko}'", "으로") + " 바꿔 찾았어요"
+        elif place.basis == "ocr" and not re.search(r"[가-힣]", place.basis_text):   # 영어 글자 (조사를 붙이기 어렵다)
+            desc = f"사진 속 영어 글자 '{place.basis_text}' 읽고 찾았어요"
+        elif place.basis == "ocr":
             desc = "사진 속 글자 " + josa(f"'{place.basis_text}'", "을를") + " 읽어서 찾았어요"
         elif place.basis == "user":
-            desc = f"적어 주신 '{place.basis_text}'로 찾았어요"
+            desc = "적어 주신 " + josa(f"'{place.basis_text}'", "으로") + " 찾았어요"
         elif place.basis == "image":
             desc = place.basis_text or desc
         st.markdown(f'<div class="ye-note ok">✓ {esc(desc)} {badge(label, "ok")}</div>', unsafe_allow_html=True)
