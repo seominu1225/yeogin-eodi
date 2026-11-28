@@ -11,8 +11,8 @@
 - [~] 3. README 다듬기 (처음 보는 사람 기준, 팀원 이름 비워 둠) — docs/readme-polish 브랜치에 커밋, 5~7 병합 뒤 병합
 - [x] 4. CLAUDE.md 10-2 발표 시연 흐름 (외국인 여행 영상 캡처 → Ctrl+V) — PR #8
 - [x] 5. 영어 장소 이름으로 찾기: 로마자 검증 + TourAPI 국문 이름 목록(영문 서비스는 키 미등록 403) + 영어 전용 OCR. 115곳 맞음 97→109, 틀림 12→4, 자막 장면 1/8→8/8 (docs/oss_choices.md). 이름 목록은 `python scripts/build_place_names.py`(TourAPI 32회)로 만든다
-- [ ] 6. docs/presentation_notes.md
-- [ ] 7. demo/presentation_photos/ 사진별 찾기 결과 표 스크립트
+- [x] 6. docs/presentation_notes.md: 발표 구성, 개발 과정(PR #1~#9), 문제 해결 사례 6개, 시연 시나리오(캡처 A~D 자리), 영상 출처 표, 예상 질문 12개, 발표 전 체크리스트
+- [x] 7. `python scripts/eval_presentation_photos.py` (hints.csv로 입력·정답, 결과 results.md·csv는 커밋 안 되는 같은 폴더에). 생성한 자막 장면 3장으로 실제 실행 확인
 
 ### 보안 점검 (2026-11-29)
 - 모든 브랜치의 커밋 75개, 파일 390개 버전을 검사: .env의 실제 키 값(원문·URL 인코딩)·키 형식·커밋 메시지에서 **발견 없음**. `.env`는 한 번도 커밋되지 않음(.env.example만)
