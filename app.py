@@ -9,6 +9,8 @@ Streamlit은 버튼을 누르거나 입력이 바뀔 때마다 이 파일 전체
 """
 from __future__ import annotations
 
+import re
+
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -600,7 +602,9 @@ def result_card(lp) -> None:
         label, desc = BASIS_TEXT.get(place.basis, ("", ""))
         if place.basis == "ocr" and " → " in place.basis_text:   # 영어 이름 → 한국어 이름으로 바꿔 찾음
             en, ko = place.basis_text.split(" → ", 1)
-            desc = f"사진 속 영어 '{en}'를 한국어 이름 " + josa(f"'{ko}'", "으로") + " 바꿔 찾았어요"
+            desc = f"사진 속 영어 '{en}' → 한국어 이름 " + josa(f"'{ko}'", "으로") + " 바꿔 찾았어요"
+        elif place.basis == "ocr" and not re.search(r"[가-힣]", place.basis_text):   # 영어 글자 (조사를 붙이기 어렵다)
+            desc = f"사진 속 영어 글자 '{place.basis_text}' 읽고 찾았어요"
         elif place.basis == "ocr":
             desc = "사진 속 글자 " + josa(f"'{place.basis_text}'", "을를") + " 읽어서 찾았어요"
         elif place.basis == "user":

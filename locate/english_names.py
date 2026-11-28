@@ -148,7 +148,9 @@ def _fix_ocr_word(word: str) -> str:
     if low in PLACE_WORDS_EN or len(low) < 5:
         return word
     hit = process.extractOne(low, _SINGLE_PLACE_WORDS, scorer=fuzz.ratio, score_cutoff=85)
-    return hit[0] if hit else word
+    if not hit:
+        return word
+    return hit[0].capitalize() if word[:1].isupper() else hit[0]   # 첫 글자 대문자는 그대로 (고유 이름 판단에 쓰임)
 
 
 def _tokens(text: str) -> list[str]:
