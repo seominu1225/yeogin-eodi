@@ -35,6 +35,7 @@ from core.models import Coord, LocatedPhoto, OcrText, PhotoInput, Place, PlaceCa
 from locate.image_match import (MATCH_CONFIRM_SIMILARITY, MATCH_MIN_SIMILARITY, MSG_INDEX_NOT_READY,
                                 MSG_LOW_SIMILARITY, MSG_NEED_CITY_OR_NATION, NATION, NATION_CONFIRM_SIMILARITY,
                                 NATION_MIN_SIMILARITY, to_candidates)
+from locate.english_names import alias_for, english_place_phrases, english_similarity, is_english_text, search_name
 from locate.ocr import OcrEngine, merge_sign_lines, run_ocr
 from locate.place_search import PlaceSearcher
 
@@ -52,6 +53,8 @@ REGION_RADIUS_KM = {1: 20, 2: 10, 3: 3}
 OCR_KIND_WEIGHT = {"insta_location": 1.0, "insta_pin": 1.0, "sign": 0.95, "hashtag": 0.85, "caption_place": 0.85,
                    "text": 0.8, "hashtag_generic": 0.6, "insta_user": 0.5}
 OCR_MAX_QUERIES = 5     # OCR 글자 중 검색해 볼 개수 (API 호출 절약)
+ENGLISH_GOOD_SIM = 80   # 영어 이름 검색 결과 중 이 이상 비슷한 곳이 있으면 카카오가 맞게 찾은 것으로 본다
+ENGLISH_MIN_SIM = 60    # 장소 이름 목록으로 찾은 한국어 이름의 검색 결과는 이 이상 비슷해야 후보로 쓴다
 TOP_CANDIDATES = 3
 
 
@@ -106,14 +109,18 @@ def hit_score(query: str, hit: SearchHit, rank: int) -> float:
     """검색 결과 한 건의 점수 0~100 = 이름 유사도 80% + 검색 순위 보너스(최대 20)."""
     rank_bonus = [20, 12, 6, 3][rank] if rank < 4 else 0
     if _cross_script(query, hit.name):
-        # 글자 비교 대신 카카오의 정확도 순위를 믿는다 (1위면 70점 수준)
-        sim = 70.0 if rank == 0 else 50.0
+        # 영어 검색어 ↔ 한글 이름: 한글 이름을 로마자로 바꿔 비교한다 (locate/english_names.py).
+        # 예전에는 카카오 1위를 70점으로 믿었는데, "Myeongdong" → 남산케이블카처럼 1위가 틀린 경우를 확정해 버렸다.
+        # 외래어 이름(롯데월드몰 등)은 로마자 비교가 덜 맞을 수 있어, 1위에는 최소 점수를 남겨 후보로는 보여준다(확정은 안 됨).
+        sim = max(english_similarity(query, hit.name), 45.0 if rank == 0 else 30.0)
     else:
         sim = name_similarity(query, hit.name)
     return round(min(sim * 0.8 + rank_bonus, 100.0), 1)
 
 
 _BRANCH = re.compile(r"\S+점$")  # "잠실점", "롯데월드몰점" 같은 지점·입점 매장 이름
+# 장소에 딸린 시설: 실제 검색에서 "Seongsan Ilchulbong" → '성산일출봉 주차장'이 1위였다
+_FACILITY = re.compile(r"(주차장|화장실|매표소|충전소|정류장|정류소|관리사무소|안내센터|안내소|입구)$")
 
 
 def is_branch(name: str) -> bool:
@@ -128,13 +135,27 @@ def rank_hits(query: str, hits: list[SearchHit]) -> list[SearchHit]:
     실제 카카오 검색에서 "LOTTE WORLD MALL"의 1위가 몰 안의 옷 가게("… 롯데월드몰 잠실점")였다.
     간판은 보통 건물·시설 자체를 가리키므로, 검색어가 '…점'으로 끝나지 않으면 지점을 뒤로 미룬다.
     """
-    if is_branch(query) or query.strip().endswith("점"):
-        return hits
-    return [h for h in hits if not is_branch(h.name)] + [h for h in hits if is_branch(h.name)]
+    q = query.strip()
+    if not (is_branch(query) or q.endswith("점")):
+        hits = [h for h in hits if not is_branch(h.name)] + [h for h in hits if is_branch(h.name)]
+    if not _FACILITY.search(q.replace(" ", "")):   # 주차장·매표소 같은 딸린 시설도 뒤로
+        hits = [h for h in hits if not _FACILITY.search(h.name.replace(" ", ""))] +                [h for h in hits if _FACILITY.search(h.name.replace(" ", ""))]
+    return hits
+
+
+_REGION_LONG = {"경상북": "경북", "경상남": "경남", "전라북": "전북", "전라남": "전남", "충청북": "충북", "충청남": "충남"}
 
 
 def _region1(address: str) -> str:
-    return address.split()[0] if address else ""
+    """주소의 시·도를 짧은 이름으로: '대구광역시 중구' → 대구, '대구 중구' → 대구, '경상북도 경주시' → 경북.
+    (TourAPI는 긴 이름, 카카오는 짧은 이름을 써서 같은 도시를 다른 지역으로 보던 문제)"""
+    if not address:
+        return ""
+    first = address.split()[0]
+    for long, short in _REGION_LONG.items():
+        if first.startswith(long):
+            return short
+    return first[:2]
 
 
 def _hit_to_candidate(hit: SearchHit, score: float, basis: str, basis_text: str) -> PlaceCandidate:
@@ -194,10 +215,13 @@ class Locator:
         area: Optional[TripArea] = None,
         progress: Optional[Callable[[str], None]] = None,
         image_matcher=None,
+        name_index=None,
     ):
-        """image_matcher: (확장) locate.image_match.ImageMatcher. 없으면 이미지 유사도 단계를 건너뛴다."""
+        """image_matcher: (확장) locate.image_match.ImageMatcher. 없으면 이미지 유사도 단계를 건너뛴다.
+        name_index: locate.english_names.PlaceNameIndex (TourAPI 국문 장소 이름 목록). 없으면 영어 이름은 카카오로만 찾는다."""
         self.searcher = searcher
         self.image_matcher = image_matcher
+        self.name_index = name_index
         self.ocr_engine = ocr_engine
         self.area = area or TripArea()
         self.progress = progress or (lambda msg: None)
@@ -292,9 +316,70 @@ class Locator:
         cands: list[PlaceCandidate] = []
         for query in merge_sign_lines(texts)[:OCR_MAX_QUERIES]:
             weight = OCR_KIND_WEIGHT.get(kind_of.get(query, "sign"), 0.8)
+            if is_english_text(query):
+                cands += self._from_english(query, scope, weight)
+                continue
             for i, h in enumerate(self._search(query, scope)):
                 cands.append(_hit_to_candidate(h, round(hit_score(query, h, i) * weight, 1), "ocr", query))
         return _dedupe(cands)[:TOP_CANDIDATES]
+
+    def _english_score(self, phrase: str, hit: SearchHit, rank: int) -> tuple[float, float]:
+        """영어 이름 ↔ 검색 결과: (로마자 유사도, 점수). 주차장·매표소 같은 딸린 시설은 낮춘다."""
+        sim = english_similarity(phrase, hit.name)
+        if _FACILITY.search(hit.name.replace(" ", "")) and not _FACILITY.search(phrase.replace(" ", "")):
+            sim -= 25   # 실제: "Boseong Green Tea Field" → '보성녹차밭 1주차장'이 이름은 가장 비슷했다
+        if hit.category.startswith(("음식점", "카페")):
+            sim -= 15   # 실제: "Sokcho Jungang Market" → 시장 안 식당 '속초중앙시장 생감자옹심이'가 비슷했다
+        return sim, sim * 0.8 + ([20, 12, 6, 3][rank] if rank < 4 else 0)
+
+    def _from_english(self, text: str, scope: SearchScope, weight: float) -> list[PlaceCandidate]:
+        """영어 자막·간판 한 줄로 찾기.
+        1. 문장에서 장소 이름 부분만 골라("We arrived at Gamcheon Culture Village!" → "Gamcheon Culture Village") 카카오 검색
+        2. 결과의 한글 이름을 로마자로 바꿔 영어와 비교해 맞는 곳을 고른다 (1위가 틀린 경우가 있다: Myeongdong → 남산케이블카)
+        3. 맞는 곳이 없으면 TourAPI 국문 이름 목록에서 로마자가 비슷한 이름을 찾아 다시 검색한다 (Garosu-gil → 가로수길)
+        4. 그래도 없으면 카카오 1위를 믿는다 — "War Memorial of Korea" → 전쟁기념관처럼 뜻으로 옮긴 이름은
+           로마자로 비교할 수 없는데, 카카오는 영어 별칭으로 맞게 찾는다 (예전 방식과 같다)"""
+        out: list[PlaceCandidate] = []
+        for phrase in english_place_phrases(text)[:2]:
+            alias = alias_for(phrase)
+            hits = self._search(alias or phrase, scope)
+            if alias:   # 별명 사전: 한국어 이름으로 바로 검색 (Namsan Tower → N서울타워)
+                out += [_hit_to_candidate(h, round(hit_score(alias, h, i) * weight, 1), "ocr", f"{phrase} → {alias}")
+                        for i, h in enumerate(hits)]
+                if hits:
+                    return out
+                continue
+            scored = [(self._english_score(phrase, h, i), h) for i, h in enumerate(hits)]
+            out += [_hit_to_candidate(h, round(min(sc, 100.0) * weight, 1), "ocr", phrase) for (_, sc), h in scored]
+            if any(sim >= ENGLISH_GOOD_SIM for (sim, _), _h in scored):
+                return out                                   # 2. 이름이 맞는 곳을 찾았다
+            from_names = self._from_name_index(phrase, scope, weight) if self.name_index is not None else []
+            out += from_names
+            if any(english_similarity(phrase, c.name, self.name_index.regions) >= ENGLISH_GOOD_SIM for c in from_names):
+                return out                                   # 3. 목록으로 맞는 곳을 찾았다
+            if scored:                                       # 4. 카카오 결과를 믿는다 (예전 방식: 1위 70점 수준)
+                (_, _), best = max(scored, key=lambda x: x[0][1])   # 이름·순위 점수가 가장 높은 것 (보통 1위)
+                out.append(_hit_to_candidate(best, round(76 * weight, 1), "ocr", phrase))
+                return out
+        return out
+
+    def _from_name_index(self, phrase: str, scope: SearchScope, weight: float) -> list[PlaceCandidate]:
+        """카카오가 영어 이름을 못 찾으면: TourAPI 국문 이름 목록에서 로마자가 비슷한 한국어 이름을 찾아 다시 검색한다.
+        예: "Garosu-gil" → 목록의 '청주 가로수길' → '가로수길'로 카카오 검색 → 서울 신사동 가로수길"""
+        within = (scope.center, scope.radius_km) if scope.center is not None and scope.radius_km else None
+        entries = self.name_index.search(phrase, limit=3, within=within)
+        out: list[PlaceCandidate] = []
+        korean = list(dict.fromkeys(search_name(e.name, self.name_index.regions) for e, _ in entries))[:2]
+        for kq in korean:
+            for i, h in enumerate(self._search(kq, scope)):
+                sim, score = self._english_score(phrase, h, i)
+                if sim >= ENGLISH_MIN_SIM:
+                    out.append(_hit_to_candidate(h, round(min(score, 100.0) * weight, 1), "ocr", f"{phrase} → {kq}"))
+        if not out:  # 카카오에도 없으면 TourAPI의 좌표·주소를 그대로 쓴다
+            for e, sim in entries[:2]:
+                out.append(PlaceCandidate(e.name, e.coord, e.address, "", round(sim * 0.8 * weight, 1), "ocr",
+                                          f"{phrase} → {e.name}", f"tourname:{e.name}:{e.coord.lat:.4f}"))
+        return out
 
     # ---------- 총괄 ----------
     def locate(self, photo: PhotoInput, image: Optional[Image.Image] = None) -> LocatedPhoto:
