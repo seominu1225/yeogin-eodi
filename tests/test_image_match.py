@@ -1,0 +1,178 @@
+"""(확장) 이미지 유사도 위치 추정 테스트.
+실제 open_clip 모델·TourAPI·사진 다운로드는 쓰지 않는다 — 사진의 평균 색을 벡터로 쓰는 가짜 임베더로 대신한다."""
+import numpy as np
+import pytest
+from PIL import Image
+
+from core.models import Coord, PhotoInput, TripArea, UserHint
+from locate import image_match as im
+from locate.image_match import (MSG_INDEX_NOT_READY, MSG_LOW_SIMILARITY, MSG_NEED_CITY, CityIndex, ImageMatcher,
+                                RefPlace, kogl_text, ref_from_tour_item, to_candidates)
+from locate.locator import MSG_NOT_FOUND, Locator
+from tests.fakes import FakeOcr, FakeSearcher
+
+RED, BLUE, GREEN = (220, 30, 30), (30, 30, 220), (30, 200, 30)
+
+
+def color_img(rgb, size=(64, 48)) -> Image.Image:
+    return Image.new("RGB", size, rgb)
+
+
+class ColorEmbedder(im.ImageEmbedder):
+    """가짜 임베더: 평균 색(중심을 뺀 값)을 벡터로. 같은 색이면 유사도 1, 다른 색이면 낮다."""
+    name = "fake-color"
+
+    def __init__(self):
+        self.calls = 0
+
+    def embed(self, images):
+        self.calls += 1
+        rows = [np.asarray(i.convert("RGB"), "float32").reshape(-1, 3).mean(0) - 127.5 for i in images]
+        return im.normalize(np.stack(rows))
+
+
+def tour_item(cid, title, rgb_name, ctype="12", lic="Type3", image=True):
+    return {"contentid": cid, "title": title, "mapy": "37.5796", "mapx": "126.9770", "addr1": "서울 종로구",
+            "firstimage": f"http://tong.visitkorea.or.kr/{rgb_name}.jpg" if image else "",
+            "cpyrhtDivCd": lic, "contenttypeid": ctype}
+
+
+class FakeTour:
+    """TourApiClient 대신. 관광지(12)·문화시설(14) 목록을 돌려주고 호출 수를 센다."""
+
+    def __init__(self):
+        self.calls = []
+        self.items = {
+            "12": [tour_item("1", "경복궁", "red"), tour_item("2", "사진 없는 곳", "none", image=False)],
+            "14": [tour_item("3", "국립중앙박물관", "blue", ctype="14", lic="Type1"),
+                   tour_item("4", "끊긴 링크", "broken", ctype="14")],
+        }
+
+    def location_based(self, center, radius_m, content_type, rows=10):
+        self.calls.append((content_type, rows))
+        return self.items.get(content_type, [])
+
+
+def loader(url):
+    colors = {"red": RED, "blue": BLUE}
+    for key, rgb in colors.items():
+        if url.endswith(f"/{key}.jpg"):
+            return color_img(rgb)
+    raise OSError("404")
+
+
+@pytest.fixture
+def matcher(tmp_path):
+    return ImageMatcher(ColorEmbedder(), FakeTour(), root=tmp_path, image_loader=loader)
+
+
+# --- TourAPI 항목 → 비교 대상 ---------------------------------------------------
+
+def test_ref_from_tour_item_keeps_license_and_uses_https():
+    ref = ref_from_tour_item(tour_item("1", "경복궁", "red"))
+    assert ref.image_url.startswith("https://") and ref.license == "Type3"
+    assert ref.coord == Coord(37.5796, 126.9770)
+    assert ref_from_tour_item(tour_item("2", "사진 없음", "x", image=False)) is None
+
+
+def test_kogl_text():
+    assert "제3유형" in kogl_text("Type3") and "변경금지" in kogl_text("Type3")
+    assert "제1유형" in kogl_text("Type1")
+    assert "확인" in kogl_text("")
+
+
+# --- 인덱스 만들기: 한 번만, 사진 파일은 저장하지 않음 ----------------------------
+
+def test_build_index_once_and_saves_only_vectors(matcher, tmp_path):
+    steps = []
+    idx, skipped = matcher.build_index("서울", progress=lambda f, m: steps.append((f, m)))
+    assert [r.name for r in idx.refs] == ["경복궁", "국립중앙박물관"]   # 사진 없는 곳·끊긴 링크는 빠짐
+    assert skipped == ["끊긴 링크"]
+    assert matcher.tour.calls == [("12", 100), ("14", 100)]           # TourAPI 2회
+    assert steps[-1][0] == 1.0 and any("사진 모양 계산" in m for _, m in steps)  # 진행률 표시
+    files = sorted(p.name for p in (tmp_path / "서울").iterdir())
+    assert files == ["refs.json", "vectors.npy"]                     # 사진 파일은 없다
+
+
+def test_index_reloaded_from_disk_without_new_calls(matcher, tmp_path):
+    matcher.build_index("서울")
+    fresh = ImageMatcher(ColorEmbedder(), FakeTour(), root=tmp_path, image_loader=loader)
+    idx = fresh.index_for("서울")
+    assert idx is not None and len(idx) == 2
+    assert fresh.tour.calls == []                                    # 다시 만들지 않는다
+    assert fresh.index_for("부산") is None and fresh.index_for(None) is None
+
+
+def test_index_from_other_model_is_not_used(matcher, tmp_path):
+    matcher.build_index("서울")
+    other = ColorEmbedder()
+    other.name = "other-model"
+    assert ImageMatcher(other, root=tmp_path).index_for("서울") is None
+
+
+def test_numpy_and_faiss_paths_agree():
+    refs = [RefPlace(str(i), f"곳{i}", 37.5, 127.0, "", "u") for i in range(3)]
+    vecs = im.normalize(np.array([[1, 0, 0], [0, 1, 0], [0.7, 0.7, 0]], "float32"))
+    idx = CityIndex(refs, vecs)
+    q = np.array([[1, 0.1, 0]], "float32")
+    with_lib = [(r.name, round(s, 4)) for r, s in idx.search(q)]
+    idx._faiss = None                                                # NumPy 경로 강제
+    assert [(r.name, round(s, 4)) for r, s in idx.search(q)] == with_lib
+    assert with_lib[0][0] == "곳0"
+
+
+# --- 기준값: 낮으면 후보를 보여주지 않는다 ---------------------------------------
+
+def test_to_candidates_threshold():
+    ref = RefPlace("1", "경복궁", 37.57, 126.97, "서울 종로구", "https://x/red.jpg", "Type3", "12")
+    assert to_candidates([(ref, 0.5)]) == []
+    cands = to_candidates([(ref, 0.93)])
+    assert cands[0].basis == "image" and cands[0].score == 93.0
+    assert cands[0].image_url == "https://x/red.jpg" and cands[0].image_license == "Type3"
+    assert "유사도 93%" in cands[0].basis_text
+
+
+# --- 위치 찾기 순서에 들어간 모습 -------------------------------------------------
+
+def photo(text=""):
+    return PhotoInput("p1", "", hint=UserHint(text))
+
+
+def test_locator_uses_image_when_ocr_fails(matcher):
+    matcher.build_index("서울")
+    loc = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=matcher)
+    r = loc.locate(photo(), color_img(RED))
+    assert r.place is not None and r.place.name == "경복궁"
+    assert r.place.basis == "image" and r.place.data_source == "tourapi"
+    assert r.place.thumbnail_url.endswith("red.jpg") and r.place.image_license == "Type3"
+
+
+def test_locator_low_similarity_shows_no_candidates(matcher):
+    matcher.build_index("서울")
+    loc = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=matcher)
+    r = loc.locate(photo(), color_img(GREEN))                        # 비슷한 사진 없음
+    assert r.place is None and r.candidates == []
+    assert MSG_LOW_SIMILARITY in r.warnings and MSG_NOT_FOUND in r.warnings
+
+
+def test_locator_without_city_skips_with_notice(matcher):
+    matcher.build_index("서울")
+    emb = matcher.embedder
+    r = Locator(FakeSearcher(), FakeOcr([]), TripArea(), image_matcher=matcher).locate(photo(), color_img(RED))
+    assert r.place is None and MSG_NEED_CITY in r.warnings
+    assert emb.calls == 1                                            # 인덱스 만들 때 1번뿐, 사진 비교는 안 함
+
+
+def test_locator_index_not_ready_notice(matcher):
+    r = Locator(FakeSearcher(), FakeOcr([]), TripArea(city="서울"), image_matcher=matcher).locate(photo(), color_img(RED))
+    assert r.place is None and MSG_INDEX_NOT_READY in r.warnings
+    assert matcher.tour.calls == []                                  # 위치 찾기 중에 몰래 만들지 않는다
+
+
+def test_image_step_not_used_when_earlier_step_succeeds(matcher):
+    from tests.fakes import LOTTE_WORLD
+    matcher.build_index("서울")
+    before = matcher.embedder.calls
+    s = FakeSearcher(keyword={"롯데월드": [LOTTE_WORLD]})
+    r = Locator(s, FakeOcr([]), TripArea(city="서울"), image_matcher=matcher).locate(photo("롯데월드"), color_img(RED))
+    assert r.place.basis == "user" and matcher.embedder.calls == before

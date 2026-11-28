@@ -32,6 +32,8 @@ from core.config import (
 )
 from core.errors import ApiError
 from core.models import Coord, LocatedPhoto, OcrText, PhotoInput, Place, PlaceCandidate, SearchHit, TripArea
+from locate.image_match import (MATCH_CONFIRM_SIMILARITY, MSG_INDEX_NOT_READY, MSG_LOW_SIMILARITY, MSG_NEED_CITY,
+                                to_candidates)
 from locate.ocr import OcrEngine, merge_sign_lines, run_ocr
 from locate.place_search import PlaceSearcher
 
@@ -159,7 +161,9 @@ def candidate_to_place(c: PlaceCandidate, photo: PhotoInput) -> Place:
         photo_id=photo.photo_id,
         basis=c.basis,
         basis_text=c.basis_text,
-        data_source="kakao",
+        data_source="tourapi" if c.basis == "image" else "kakao",
+        thumbnail_url=c.image_url,
+        image_license=c.image_license,
     )
 
 
@@ -187,8 +191,11 @@ class Locator:
         ocr_engine: Optional[OcrEngine] = None,
         area: Optional[TripArea] = None,
         progress: Optional[Callable[[str], None]] = None,
+        image_matcher=None,
     ):
+        """image_matcher: (확장) locate.image_match.ImageMatcher. 없으면 이미지 유사도 단계를 건너뛴다."""
         self.searcher = searcher
+        self.image_matcher = image_matcher
         self.ocr_engine = ocr_engine
         self.area = area or TripArea()
         self.progress = progress or (lambda msg: None)
@@ -335,11 +342,16 @@ class Locator:
             if ocr_cands and ocr_cands[0].score >= OCR_CONFIRM_SCORE:
                 confirmed = ocr_cands[0]
 
-        # 4. (확장) 이미지 유사도 — 15장, M4 이후
+        # 4. (확장) 이미지 유사도 — OCR까지 실패한 사진만 (15장)
+        image_cands: list[PlaceCandidate] = []
+        if confirmed is None and not result.candidates and image is not None and self.image_matcher is not None:
+            image_cands = self._from_image(image, result)
+            if image_cands and image_cands[0].score >= MATCH_CONFIRM_SIMILARITY * 100:
+                confirmed = image_cands[0]
 
         # 후보 목록 정리 ("위치가 달라요"에서 고를 수 있게 모든 경로의 후보를 모은다)
         if not result.candidates:
-            others = _dedupe([c for c in user_cands + gps_cands + ocr_cands if c is not confirmed])
+            others = _dedupe([c for c in user_cands + gps_cands + ocr_cands + image_cands if c is not confirmed])
             if confirmed:  # 확정된 후보를 맨 앞에, 같은 장소는 빼고
                 others = [c for c in others if not (c.place_id and c.place_id == confirmed.place_id)]
                 others = [confirmed] + others
@@ -361,6 +373,26 @@ class Locator:
             if msg not in result.warnings:
                 result.warnings.append(msg)
         return result
+
+    # ---------- 4. (확장) 이미지 유사도 ----------
+    def _from_image(self, image: Image.Image, result: LocatedPhoto) -> list[PlaceCandidate]:
+        """도시의 관광지 대표 사진 중 가장 비슷한 곳. 기준보다 낮으면 후보 없이 '직접 입력' 안내."""
+        city = self.area.city
+        if not city or city not in CITIES:
+            result.warnings.append(MSG_NEED_CITY)
+            return []
+        if self.image_matcher.index_for(city) is None:
+            result.warnings.append(MSG_INDEX_NOT_READY)
+            return []
+        self.progress("사진 모양을 관광지 사진과 비교하는 중")
+        try:
+            cands = to_candidates(self.image_matcher.match(image, city))
+        except Exception:  # 모델 문제 등이 있어도 위치 찾기는 계속
+            result.warnings.append("사진 모양 비교 중 문제가 생겨 이 단계를 건너뛰었어요")
+            return []
+        if not cands:
+            result.warnings.append(MSG_LOW_SIMILARITY)
+        return cands
 
     # ---------- 5. 직접 지정 ----------
     def search_manual(self, query: str) -> list[PlaceCandidate]:

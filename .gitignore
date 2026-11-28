@@ -16,6 +16,8 @@ venv/
 .cache/
 data/cache/
 data/usage/
+# (확장) 이미지 유사도: 도시별 임베딩 캐시. TourAPI 사진은 저장하지도 커밋하지도 않는다
+data/image_index/
 
 # 발표 시연용 사진 (자유 이용 사진이 섞일 수 있어 올리지 않음)
 demo/presentation_photos/
