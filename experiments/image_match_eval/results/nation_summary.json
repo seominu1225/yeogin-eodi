@@ -1,0 +1,1261 @@
+{
+ "summary": {
+  "index": "전국",
+  "index_size": 14501,
+  "model": "ViT-B-32/laion2b_s34b_b79k",
+  "positives": 75,
+  "negatives": 40,
+  "by_city": {
+   "서울": {
+    "n": 38,
+    "top1": 0.23684210526315788,
+    "near1km": 0.23684210526315788
+   },
+   "부산": {
+    "n": 37,
+    "top1": 0.16216216216216217,
+    "near1km": 0.16216216216216217
+   }
+  },
+  "sweep_nation": [
+   {
+    "threshold": 0.76,
+    "pos_shown": 0.5466666666666666,
+    "correct_top1": 0.24390243902439024,
+    "near_1km": 0.24390243902439024,
+    "neg_shown": 0.4
+   },
+   {
+    "threshold": 0.78,
+    "pos_shown": 0.41333333333333333,
+    "correct_top1": 0.25806451612903225,
+    "near_1km": 0.25806451612903225,
+    "neg_shown": 0.3
+   },
+   {
+    "threshold": 0.8,
+    "pos_shown": 0.30666666666666664,
+    "correct_top1": 0.34782608695652173,
+    "near_1km": 0.34782608695652173,
+    "neg_shown": 0.225
+   },
+   {
+    "threshold": 0.82,
+    "pos_shown": 0.22666666666666666,
+    "correct_top1": 0.47058823529411764,
+    "near_1km": 0.47058823529411764,
+    "neg_shown": 0.15
+   },
+   {
+    "threshold": 0.84,
+    "pos_shown": 0.14666666666666667,
+    "correct_top1": 0.5454545454545454,
+    "near_1km": 0.5454545454545454,
+    "neg_shown": 0.05
+   },
+   {
+    "threshold": 0.86,
+    "pos_shown": 0.14666666666666667,
+    "correct_top1": 0.5454545454545454,
+    "near_1km": 0.5454545454545454,
+    "neg_shown": 0.025
+   },
+   {
+    "threshold": 0.88,
+    "pos_shown": 0.09333333333333334,
+    "correct_top1": 0.8571428571428571,
+    "near_1km": 0.8571428571428571,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.9,
+    "pos_shown": 0.05333333333333334,
+    "correct_top1": 1.0,
+    "near_1km": 1.0,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.92,
+    "pos_shown": 0.0,
+    "correct_top1": 0.0,
+    "near_1km": 0.0,
+    "neg_shown": 0.0
+   }
+  ],
+  "sweep_seoul_cityfirst": [
+   {
+    "threshold": 0.76,
+    "pos_shown": 0.6578947368421053,
+    "correct_top1": 0.24,
+    "near_1km": 0.24,
+    "neg_shown": 0.4
+   },
+   {
+    "threshold": 0.78,
+    "pos_shown": 0.5263157894736842,
+    "correct_top1": 0.25,
+    "near_1km": 0.25,
+    "neg_shown": 0.3
+   },
+   {
+    "threshold": 0.8,
+    "pos_shown": 0.42105263157894735,
+    "correct_top1": 0.3125,
+    "near_1km": 0.3125,
+    "neg_shown": 0.225
+   },
+   {
+    "threshold": 0.82,
+    "pos_shown": 0.2894736842105263,
+    "correct_top1": 0.45454545454545453,
+    "near_1km": 0.45454545454545453,
+    "neg_shown": 0.15
+   },
+   {
+    "threshold": 0.84,
+    "pos_shown": 0.18421052631578946,
+    "correct_top1": 0.7142857142857143,
+    "near_1km": 0.7142857142857143,
+    "neg_shown": 0.05
+   },
+   {
+    "threshold": 0.86,
+    "pos_shown": 0.13157894736842105,
+    "correct_top1": 0.8,
+    "near_1km": 0.8,
+    "neg_shown": 0.025
+   },
+   {
+    "threshold": 0.88,
+    "pos_shown": 0.10526315789473684,
+    "correct_top1": 1.0,
+    "near_1km": 1.0,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.9,
+    "pos_shown": 0.05263157894736842,
+    "correct_top1": 1.0,
+    "near_1km": 1.0,
+    "neg_shown": 0.0
+   },
+   {
+    "threshold": 0.92,
+    "pos_shown": 0.0,
+    "correct_top1": 0.0,
+    "near_1km": 0.0,
+    "neg_shown": 0.0
+   }
+  ],
+  "tourapi_calls": 2,
+  "seconds": 54
+ },
+ "positives": [
+  {
+   "city": "서울",
+   "place": "가회동성당",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/10/3303910_image2_1.jpg",
+   "sim1": 0.8955963850021362,
+   "answer": "가회동성당",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.8955963850021362,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "가회동성당",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/11/3303911_image2_1.jpg",
+   "sim1": 0.8731726408004761,
+   "answer": "고산서원(울진)",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8435884714126587,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "경복궁",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3487599_image2_1.jpg",
+   "sim1": 0.8256204128265381,
+   "answer": "관정 이종환회장 생가",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8256204128265381,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "경복궁",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/01/3487601_image2_1.jpg",
+   "sim1": 0.8173620104789734,
+   "answer": "강화전적지",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8173620104789734,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "고당조만식선생동상",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/4126099_image2_1.jpg",
+   "sim1": 0.7509434223175049,
+   "answer": "대성리 국민관광지",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7509434223175049,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "고당조만식선생동상",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/4126098_image2_1.jpg",
+   "sim1": 0.8690032958984375,
+   "answer": "일성이준열사동상",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8690032958984375,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "구로피크닉가든",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/81/3576881_image2_1.jpg",
+   "sim1": 0.8197542428970337,
+   "answer": "허준근린공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8197542428970337,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "구로피크닉가든",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/85/3576885_image2_1.jpg",
+   "sim1": 0.7688310146331787,
+   "answer": "대현문화공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7688310146331787,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "난지천공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/25/3565325_image2_1.jpg",
+   "sim1": 0.8069931268692017,
+   "answer": "신암공원",
+   "top1": false,
+   "top3": true,
+   "near1km": false,
+   "cityfirst_sim1": 0.8069931268692017,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "난지천공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/3565326_image2_1.jpg",
+   "sim1": 0.8004666566848755,
+   "answer": "서울창포원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8004666566848755,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "대모산숲속야생화원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/13/3524513_image2_1.jpg",
+   "sim1": 0.7897820472717285,
+   "answer": "남산 야외식물원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7897820472717285,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "대모산숲속야생화원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/10/3524510_image2_1.jpg",
+   "sim1": 0.7898468375205994,
+   "answer": "드들강솔밭유원지",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7898468375205994,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "디키디키",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/24/3542724_image2_1.jpg",
+   "sim1": 0.7751490473747253,
+   "answer": "양양 에너지팜",
+   "top1": false,
+   "top3": true,
+   "near1km": false,
+   "cityfirst_sim1": 0.7751490473747253,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "디키디키",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/25/3542725_image2_1.jpg",
+   "sim1": 0.7645909786224365,
+   "answer": "디키디키",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.7645909786224365,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드 어드벤처",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3304299_image2_1.jpg",
+   "sim1": 0.7395687103271484,
+   "answer": "롯데월드 어드벤처",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.7395687103271484,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드 어드벤처",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/3304298_image2_1.jpg",
+   "sim1": 0.7413150072097778,
+   "answer": "롯데월드 어드벤처",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.7413150072097778,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드타워 서울스카이",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/02/3092402_image2_1.jpg",
+   "sim1": 0.8948436975479126,
+   "answer": "롯데월드타워 서울스카이",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.8948436975479126,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드타워 서울스카이",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/77/3092577_image2_1.jpg",
+   "sim1": 0.9070515036582947,
+   "answer": "롯데월드타워 서울스카이",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.9070515036582947,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드타워&롯데월드몰",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/05/4126305_image2_1.jpg",
+   "sim1": 0.7340596318244934,
+   "answer": "황룡원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7340596318244934,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "롯데월드타워&롯데월드몰",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/03/4126303_image2_1.jpg",
+   "sim1": 0.7275323271751404,
+   "answer": "스타필드 시티 부천",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7275323271751404,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "백련사(강북)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/49/3589349_image2_1.jpg",
+   "sim1": 0.8336867094039917,
+   "answer": "봉곡서원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8336867094039917,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "백련사(강북)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/50/3589350_image2_1.jpg",
+   "sim1": 0.8629988431930542,
+   "answer": "이섭정",
+   "top1": false,
+   "top3": true,
+   "near1km": false,
+   "cityfirst_sim1": 0.8556451201438904,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "북촌 8경",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/17/3537917_image2_1.jpg",
+   "sim1": 0.8253931999206543,
+   "answer": "서촌마을",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8253931999206543,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "북촌 8경",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/61/4003061_image2_1.jpg",
+   "sim1": 0.789726972579956,
+   "answer": "오봉서원(밀양)",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.789726972579956,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "삼청공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/80/3400080_image2_1.JPG",
+   "sim1": 0.6569831967353821,
+   "answer": "숭인근린공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.6569831967353821,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "삼청공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/82/3400082_image2_1.JPG",
+   "sim1": 0.8081008791923523,
+   "answer": "임내숲 어린이공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8081008791923523,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "서울 석촌동 고분군",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/28/4129628_image2_1.jpg",
+   "sim1": 0.777014970779419,
+   "answer": "사천읍성",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.777014970779419,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "서울 석촌동 고분군",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/4129626_image2_1.jpg",
+   "sim1": 0.750198245048523,
+   "answer": "사천읍성",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.750198245048523,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "서울숲",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/04/3511804_image2_1.jpg",
+   "sim1": 0.7195554971694946,
+   "answer": "우남 이승만박사 동상",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7195554971694946,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "서울숲",
+   "url": "https://tong.visitkorea.or.kr/cms/resource_photo/70/3359870_image2_1.jpg",
+   "sim1": 0.7582612633705139,
+   "answer": "수풀로 양수리",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7582612633705139,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "세빛섬",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/12/3515812_image2_1.jpg",
+   "sim1": 0.9147476553916931,
+   "answer": "세빛섬",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.9147476553916931,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "세빛섬",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/11/3515811_image2_1.jpg",
+   "sim1": 0.7188746333122253,
+   "answer": "세빛섬",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.7188746333122253,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "신석구 사택 터",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3384999_image2_1.JPG",
+   "sim1": 0.7970867156982422,
+   "answer": "대한제국군 서울시가 전투지",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7970867156982422,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "신석구 사택 터",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/00/3385000_image2_1.JPG",
+   "sim1": 0.7571635842323303,
+   "answer": "신석구 사택 터",
+   "top1": true,
+   "top3": true,
+   "near1km": true,
+   "cityfirst_sim1": 0.7571635842323303,
+   "cityfirst_top1": true,
+   "cityfirst_near1km": true
+  },
+  {
+   "city": "서울",
+   "place": "양천구어린이교통안전교육장",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/41/3399341_image2_1.JPG",
+   "sim1": 0.7229008674621582,
+   "answer": "서곶근린공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7229008674621582,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "양천구어린이교통안전교육장",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/39/3399339_image2_1.JPG",
+   "sim1": 0.7450831532478333,
+   "answer": "허준근린공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7450831532478333,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "오동근린공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/57/3540157_image2_1.jpg",
+   "sim1": 0.8387260437011719,
+   "answer": "당정뜰",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.8387260437011719,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "서울",
+   "place": "오동근린공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/58/3540158_image2_1.jpg",
+   "sim1": 0.7786932587623596,
+   "answer": "효사정",
+   "top1": false,
+   "top3": false,
+   "near1km": false,
+   "cityfirst_sim1": 0.7786932587623596,
+   "cityfirst_top1": false,
+   "cityfirst_near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "가덕도",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/70/3491670_image2_1.jpg",
+   "sim1": 0.779118537902832,
+   "answer": "서울 풍납동 토성",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "가덕도",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/71/3491671_image2_1.jpg",
+   "sim1": 0.6144405007362366,
+   "answer": "광명항",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "국회부산도서관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/46/3546346_image2_1.jpg",
+   "sim1": 0.7671626210212708,
+   "answer": "2018 평창동계올림픽대회 및 동계패럴림픽대회 기념관",
+   "top1": false,
+   "top3": true,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "국회부산도서관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/31/3546331_image2_1.jpg",
+   "sim1": 0.7637453079223633,
+   "answer": "KT&G 상상마당 부산",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "곰내연밭",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/27/4126627_image2_1.jpg",
+   "sim1": 0.8237058520317078,
+   "answer": "곰내연밭",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  },
+  {
+   "city": "부산",
+   "place": "곰내연밭",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/4126626_image2_1.jpg",
+   "sim1": 0.9025843143463135,
+   "answer": "곰내연밭",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  },
+  {
+   "city": "부산",
+   "place": "부산광역시립 사하도서관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/10/3541510_image2_1.jpg",
+   "sim1": 0.751249372959137,
+   "answer": "금강습지생태공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산광역시립 사하도서관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/11/3541511_image2_1.jpg",
+   "sim1": 0.653270959854126,
+   "answer": "요담엔",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산자유회관(부산통일관)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/94/4096294_image2_1.JPG",
+   "sim1": 0.7235863208770752,
+   "answer": "교동미술관",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산자유회관(부산통일관)",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/4096298_image2_1.jpg",
+   "sim1": 0.7435977458953857,
+   "answer": "모던클로이스터",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "금강공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/82/4083682_image2_1.jpg",
+   "sim1": 0.7383450865745544,
+   "answer": "천마산",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "금강공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/91/4083691_image2_1.jpg",
+   "sim1": 0.7807155251502991,
+   "answer": "동호숲",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "유엔평화기념관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3514899_image2_1.JPG",
+   "sim1": 0.7993369102478027,
+   "answer": "타임빌라스 수원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "유엔평화기념관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/96/3514896_image2_1.JPG",
+   "sim1": 0.6537927389144897,
+   "answer": "서울퓨처랩",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "천마산 조각공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/08/3017208_image2_1.jpg",
+   "sim1": 0.791815459728241,
+   "answer": "안민고개 만남전망대",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "천마산 조각공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/09/3017209_image2_1.jpg",
+   "sim1": 0.7938404083251953,
+   "answer": "안민고개 만남전망대",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "해운대문화회관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/28/3026628_image2_1.JPG",
+   "sim1": 0.8061215281486511,
+   "answer": "원주 백운아트홀",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "해운대문화회관",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/29/3026629_image2_1.JPG",
+   "sim1": 0.6916379332542419,
+   "answer": "[서울둘레길 12코스] 호암산코스",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "동래향교",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/26/3336526_image2_1.jpg",
+   "sim1": 0.8723152875900269,
+   "answer": "서울 우정총국",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "동래향교",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/27/3336527_image2_1.jpg",
+   "sim1": 0.8824578523635864,
+   "answer": "덕산서원(대구)",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산 구 백제병원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/81/4058881_image2_1.jpg",
+   "sim1": 0.7375025749206543,
+   "answer": "백악미술관",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산 구 백제병원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/95/4059095_image2_1.jpg",
+   "sim1": 0.7341848611831665,
+   "answer": "아트센터 예술의 시간",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산시민공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/03/3497003_image2_1.jpg",
+   "sim1": 0.6299251317977905,
+   "answer": "경인아라뱃길 귤현나루",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "부산시민공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/04/3497004_image2_1.jpg",
+   "sim1": 0.6645344495773315,
+   "answer": "생명누리공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "삼익비치수변공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/37/3575837_image2_1.jpg",
+   "sim1": 0.7348852157592773,
+   "answer": "당거리나루터",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "삼익비치수변공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/40/3575840_image2_1.jpg",
+   "sim1": 0.7690376043319702,
+   "answer": "비토섬 가는길",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "스포원파크",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/98/3409298_image2_1.jpg",
+   "sim1": 0.6377185583114624,
+   "answer": "대구 북구문화원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "스포원파크",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/99/3409299_image2_1.jpg",
+   "sim1": 0.6492915153503418,
+   "answer": "완산생활체육공원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "오륙도 등대",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/93/3496793_image2_1.jpg",
+   "sim1": 0.7666316032409668,
+   "answer": "오륙도 등대",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  },
+  {
+   "city": "부산",
+   "place": "오륙도 등대",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/91/3496791_image2_1.jpg",
+   "sim1": 0.826973557472229,
+   "answer": "오륙도 등대",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  },
+  {
+   "city": "부산",
+   "place": "윗골공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/16/3015916_image2_1.JPG",
+   "sim1": 0.7520453333854675,
+   "answer": "단장숲유원지",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "윗골공원",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/18/3015918_image2_1.JPG",
+   "sim1": 0.6948843002319336,
+   "answer": "유성 족욕체험장",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "정관온천",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/35/3083335_image2_1.jpg",
+   "sim1": 0.9074659943580627,
+   "answer": "정관온천",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  },
+  {
+   "city": "부산",
+   "place": "정관온천",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/36/3083336_image2_1.jpg",
+   "sim1": 0.7329988479614258,
+   "answer": "울주문화원",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "초량교회",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/15/3343315_image2_1.jpg",
+   "sim1": 0.6881471872329712,
+   "answer": "정감이마을",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "초량교회",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/16/3343316_image2_1.jpg",
+   "sim1": 0.7504035234451294,
+   "answer": "대성리 국민관광지",
+   "top1": false,
+   "top3": false,
+   "near1km": false
+  },
+  {
+   "city": "부산",
+   "place": "해동용궁사",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/36/3499336_image2_1.jpg",
+   "sim1": 0.7262682914733887,
+   "answer": "해동용궁사",
+   "top1": true,
+   "top3": true,
+   "near1km": true
+  }
+ ],
+ "negatives": [
+  {
+   "city": "서울",
+   "place": "가나돈까스의집",
+   "sim1": 0.7798942923545837,
+   "answer": "호원아트홀"
+  },
+  {
+   "city": "서울",
+   "place": "가담",
+   "sim1": 0.7059265971183777,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "가막골흑염소요리전문점",
+   "sim1": 0.767717719078064,
+   "answer": "강당골 산촌체험관"
+  },
+  {
+   "city": "서울",
+   "place": "가산물갈비&백년불고기",
+   "sim1": 0.6085999011993408,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "가야밀냉면해물칼국수",
+   "sim1": 0.8104780316352844,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "가양칼국수버섯매운탕",
+   "sim1": 0.7234679460525513,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "가족천하 본점",
+   "sim1": 0.7839685678482056,
+   "answer": "서초구립반포도서관"
+  },
+  {
+   "city": "서울",
+   "place": "각시보쌈",
+   "sim1": 0.826492190361023,
+   "answer": "순천 문화원"
+  },
+  {
+   "city": "서울",
+   "place": "갈비명가이상 돈암본관",
+   "sim1": 0.8327382206916809,
+   "answer": "금촌청소년문화의집"
+  },
+  {
+   "city": "서울",
+   "place": "갈비사랑",
+   "sim1": 0.5980197787284851,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "갈현동할머니떡볶이",
+   "sim1": 0.5923694968223572,
+   "answer": "놀러와외갓집(우리동네협동조합)"
+  },
+  {
+   "city": "서울",
+   "place": "감나무집기사식당",
+   "sim1": 0.7169734835624695,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "감동식당",
+   "sim1": 0.7981449365615845,
+   "answer": "송도꽃게거리"
+  },
+  {
+   "city": "서울",
+   "place": "값진식육",
+   "sim1": 0.8026045560836792,
+   "answer": "구례향제줄풍류전수관"
+  },
+  {
+   "city": "서울",
+   "place": "갓포아키 도산공원점",
+   "sim1": 0.6481248140335083,
+   "answer": "보령목재문화체험장"
+  },
+  {
+   "city": "서울",
+   "place": "갓포준 x 에스테반",
+   "sim1": 0.5870251059532166,
+   "answer": "파크하비오 워터킹덤&스파"
+  },
+  {
+   "city": "서울",
+   "place": "강남진해장",
+   "sim1": 0.7219855189323425,
+   "answer": "기범이네국수"
+  },
+  {
+   "city": "서울",
+   "place": "강동반상",
+   "sim1": 0.579838752746582,
+   "answer": "경인아라뱃길 시천공원"
+  },
+  {
+   "city": "서울",
+   "place": "강동해물찜해천탕",
+   "sim1": 0.7666385173797607,
+   "answer": "정관온천"
+  },
+  {
+   "city": "서울",
+   "place": "강수사",
+   "sim1": 0.6561771631240845,
+   "answer": "영광 법성포 굴비거리"
+  },
+  {
+   "city": "부산",
+   "place": "가마솥생복집",
+   "sim1": 0.5831880569458008,
+   "answer": "청송구과상유문암"
+  },
+  {
+   "city": "부산",
+   "place": "감나무집",
+   "sim1": 0.7545843124389648,
+   "answer": "갤러리미르"
+  },
+  {
+   "city": "부산",
+   "place": "감내맛집",
+   "sim1": 0.7617894411087036,
+   "answer": "포니힐링관광농원 (힐링공유팜)"
+  },
+  {
+   "city": "부산",
+   "place": "감포참가자미",
+   "sim1": 0.5307751297950745,
+   "answer": "주식회사조아지구"
+  },
+  {
+   "city": "부산",
+   "place": "갓파스시",
+   "sim1": 0.7591385841369629,
+   "answer": "양주시립회암사지박물관"
+  },
+  {
+   "city": "부산",
+   "place": "강호중마라도물회",
+   "sim1": 0.8347301483154297,
+   "answer": "앙성탄산온천"
+  },
+  {
+   "city": "부산",
+   "place": "개금밀면",
+   "sim1": 0.6214801073074341,
+   "answer": "서면먹자골목"
+  },
+  {
+   "city": "부산",
+   "place": "개미집 본점",
+   "sim1": 0.6755889654159546,
+   "answer": "이천 자채방아마을"
+  },
+  {
+   "city": "부산",
+   "place": "거대갈비",
+   "sim1": 0.6372705101966858,
+   "answer": "다올재 협동조합"
+  },
+  {
+   "city": "부산",
+   "place": "거대곰탕",
+   "sim1": 0.8205630779266357,
+   "answer": "머물다라탄"
+  },
+  {
+   "city": "부산",
+   "place": "거창맷돌순두부",
+   "sim1": 0.8702816963195801,
+   "answer": "오산시립미술관"
+  },
+  {
+   "city": "부산",
+   "place": "고관함박",
+   "sim1": 0.6894968748092651,
+   "answer": "오미요리연구소"
+  },
+  {
+   "city": "부산",
+   "place": "고스락",
+   "sim1": 0.6101819276809692,
+   "answer": "리각미술관"
+  },
+  {
+   "city": "부산",
+   "place": "고향맛",
+   "sim1": 0.8113970756530762,
+   "answer": "부산공간화랑"
+  },
+  {
+   "city": "부산",
+   "place": "고향연화",
+   "sim1": 0.6651574373245239,
+   "answer": "영광 법성포 굴비거리"
+  },
+  {
+   "city": "부산",
+   "place": "고향집칼국수",
+   "sim1": 0.784737229347229,
+   "answer": "곡성레저문화센터"
+  },
+  {
+   "city": "부산",
+   "place": "공극샌드커피",
+   "sim1": 0.6045968532562256,
+   "answer": "라보드 우든보트"
+  },
+  {
+   "city": "부산",
+   "place": "공원집",
+   "sim1": 0.6734864115715027,
+   "answer": "경화역공원"
+  },
+  {
+   "city": "부산",
+   "place": "공원칼국수",
+   "sim1": 0.8490756750106812,
+   "answer": "진부령미술관"
+  },
+  {
+   "city": "부산",
+   "place": "광안리 언양불고기부산집",
+   "sim1": 0.7181150913238525,
+   "answer": "빛의 시어터"
+  }
+ ]
+}
