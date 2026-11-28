@@ -171,6 +171,8 @@ streamlit run app.py
 - 처음 OCR을 쓸 때 EasyOCR 모델(약 100MB)을, 처음 사진 모양 찾기를 쓸 때 OpenCLIP 모델(약 600MB)을 내려받습니다.
 - 사진 모양 찾기의 **전국 정답지**는 저장소에 들어 있지 않습니다. 한 번 만들어 두면 됩니다 (TourAPI 키 필요, 약 20분, 저장 35MB, 끊기면 다시 실행하면 이어서):
   `python scripts/build_image_index.py`
+- 영어 장소 이름을 더 잘 찾으려면 관광지 이름 목록(3만여 곳)을 한 번 만들어 둡니다 (TourAPI 32회, 1분 안팎). 없어도 카카오 검색만으로 동작합니다:
+  `python scripts/build_place_names.py`
 - PyTorch를 CPU 전용으로 가볍게 설치하려면 `pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`를 먼저 실행합니다.
 
 ### 문제가 생기면
@@ -200,7 +202,7 @@ core/    models.py         # 공용 데이터 구조
 locate/  exif_reader.py    # 사진 GPS·시간·썸네일
          ocr.py            # 글자 인식 + 정제 (간판, 인스타 위치 태그·본문·해시태그)
          place_search.py   # PlaceSearcher 인터페이스 + 카카오 구현
-         english_names.py  # 영어 장소 이름 → 한국어 이름 (TourAPI 영문 정보)
+         english_names.py  # 영어 장소 이름 → 한국어 이름 (로마자 비교 + TourAPI 국문 이름 목록)
          locator.py        # 사용자 입력 → GPS → OCR → 이미지 순서로 위치 찾기
          image_match.py    # (확장) 관광지 대표 사진과의 이미지 유사도 (open_clip + FAISS)
 recommend/nearby.py        # 카테고리별 주변 추천 (TourAPI + 카카오)
@@ -211,6 +213,7 @@ view/    map_view.py       # Folium 지도
          paste_box.py      # 클립보드 붙여넣기 컴포넌트 (Ctrl+V / 버튼)
 scripts/ build_demo.py     # 데모 데이터 만들기
          build_image_index.py        # (확장) 사진 모양 정답지 만들기 (전국/도시, 이어받기)
+         build_place_names.py        # 영어 이름 찾기용 관광지 이름 목록 만들기
          eval_presentation_photos.py # 발표용 사진별 찾기 결과 표
 experiments/               # OCR 엔진 비교, 이미지 유사도 정확도, 영어 이름 찾기 실험
 demo/                      # 데모 사진·미리 분석한 결과 (presentation_photos/는 커밋하지 않음)
@@ -231,8 +234,17 @@ docs/                      # 오픈소스 선택 기록, 개발 기록, 발표 �
 비교 대상이 많아지면 비슷하게 생긴 곳(향교·서원 같은 전통 건물)이 늘어나므로, 전국은 기준값을 높였습니다.
 대신 찾아내는 비율은 낮습니다 — 틀린 답을 자신 있게 보여주는 것보다 "모르면 모른다"가 낫다고 판단했습니다.
 
-### 영어 장소 이름으로 찾기
-→ [docs/oss_choices.md](docs/oss_choices.md)의 "영어 장소 이름" 항목
+### 영어 장소 이름으로 찾기 (외국인 여행 영상 캡처)
+영어 이름 115곳을 카카오 실제 검색으로 찾아 봤습니다. "처음 보는 35곳"은 규칙을 다 정한 뒤 한 번만 잰 목록입니다 (`experiments/english_names/`).
+
+| 방법 | 맞음 | 틀림 | 보류 | 처음 보는 35곳 맞음 |
+| --- | --- | --- | --- | --- |
+| 카카오 결과 그대로 | 97 | 12 | 6 | 28 |
+| **+ 한국어 이름을 로마자로 바꿔 비교 + 관광지 이름 목록** | **109** | **4** | 2 | **31** |
+
+- 예: "Myeongdong" → 카카오 1위 남산케이블카 ✗ → 명동거리 ✓, "Garosu-gil" → 카카오 결과 없음 → 이름 목록에서 '가로수길' ✓
+- 영상 자막처럼 테두리 있는 영어 문장은 영어 전용 OCR로 한 번 더 읽어, 직접 그린 자막 장면 8개 중 1개 → **8개**를 찾았습니다.
+- 방법과 선택 이유(번역 API·TourAPI 영문 서비스를 쓰지 않은 이유): [docs/oss_choices.md](docs/oss_choices.md)
 
 ### OCR 엔진 비교
 `experiments/ocr_compare/compare.py`로 EasyOCR·PaddleOCR·Tesseract의 글자 인식 성공률과 속도를 비교합니다.
