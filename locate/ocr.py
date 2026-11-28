@@ -225,9 +225,11 @@ def merge_sign_lines(texts: list[OcrText]) -> list[str]:
         line.append(t)
     if len(line) > 1:
         queries.append(" ".join(x.text for x in line))
-    # 이어 붙인 간판 글자를 맨 앞에, 그다음 점수 순 개별 글자
+    # 이어 붙인 간판 글자를 맨 앞에, 그다음 점수 순 개별 글자.
+    # 이어 붙인 검색어에 이미 들어간 낱단어("WORLD")는 너무 흔해 엉뚱한 곳이 나오므로 따로 검색하지 않는다.
+    merged_words = {w for q in queries for w in q.split()}
     for t in texts:
-        if t.text not in queries:
+        if t.text not in queries and t.text not in merged_words:
             queries.append(t.text)
     return queries
 

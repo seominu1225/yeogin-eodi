@@ -53,3 +53,26 @@ def test_josa_ieyo():
     assert style.josa_ieyo("경복궁") == "경복궁이에요"
     assert style.josa_ieyo("롯데월드타워") == "롯데월드타워예요"
     assert style.josa_ieyo("N서울타워") == "N서울타워예요"
+
+
+def test_css_has_both_palettes_switched_by_real_theme():
+    # 실제 테마 속성(data-ye-theme)에 따라 바뀌도록 라이트·다크 색이 둘 다 들어 있어야 한다
+    out = style.css("dark")
+    light_block = out.split(':root[data-ye-theme="light"]')[1].split("}")[0]
+    dark_block = out.split(':root[data-ye-theme="dark"]')[1].split("}")[0]
+    assert "--text: #14213D" in light_block and "--card: #FFFFFF" in light_block
+    assert "--text: #E8EDF5" in dark_block and "--card: #172036" in dark_block
+
+
+def test_auto_logo_contains_both_files():
+    html_ = style.logo_html("auto")
+    assert "ye-logo-light" in html_ and "ye-logo-dark" in html_
+    assert style.logo_data_uri("light") in html_ and style.logo_data_uri("dark") in html_
+
+
+def test_auto_map_follows_theme_attribute():
+    from core.models import Coord, Place
+    from view import map_view
+    a, b = Place("a", "A", Coord(37.5, 127.0)), Place("b", "B", Coord(37.51, 127.01))
+    out = map_view.places_map([a, b], "auto").get_root().render()
+    assert "html[data-ye-theme=dark] .leaflet-tile-pane" in out and "ye-line" in out

@@ -25,11 +25,34 @@ DARK_TILE_CSS = (
 )
 
 
+# theme="auto"(앱 화면)용: 지도 iframe의 <html data-ye-theme="...">를 따라 바뀐다.
+# 이 속성은 앱 쪽 스크립트(view/style.py THEME_JS)가 실제 테마를 재서 달아 준다.
+AUTO_THEME_CSS = (
+    "<style>"
+    "html[data-ye-theme=dark] .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(95%) "
+    "contrast(88%) saturate(60%);} html[data-ye-theme=dark] .leaflet-container{background:#0E1526;}"
+    ".ye-line{stroke:#14213D;} html[data-ye-theme=dark] .ye-line{stroke:#E8EDF5;}"
+    ".ye-dot{fill:#14213D;} html[data-ye-theme=dark] .ye-dot{fill:#E8EDF5;stroke:#172036;}"
+    ".ye-legend{background:#FFFFFF;color:#14213D;border:1px solid #EDF0F3;}"
+    "html[data-ye-theme=dark] .ye-legend{background:#172036;color:#E8EDF5;border-color:#232C45;}"
+    ".ye-legend .dot{color:#14213D;} html[data-ye-theme=dark] .ye-legend .dot{color:#E8EDF5;}"
+    # 다크: 장소 이름표·확대 버튼·팝업도 어둡게 (콘티 12~15)
+    "html[data-ye-theme=dark] .leaflet-tooltip,html[data-ye-theme=dark] .leaflet-popup-content-wrapper,"
+    "html[data-ye-theme=dark] .leaflet-popup-tip,html[data-ye-theme=dark] .leaflet-bar a"
+    "{background:#172036;color:#E8EDF5;border-color:#232C45;}"
+    "html[data-ye-theme=dark] .leaflet-tooltip-bottom:before{border-bottom-color:#172036;}"
+    "</style>"
+)
+
+
 def base_map(center: Coord, zoom: int = 15, theme: str = "light") -> folium.Map:
+    """theme: "light"(HTML 내보내기 등 고정), "dark"(고정), "auto"(앱 화면, 실제 테마를 따라감)."""
     # 기본 OpenStreetMap 타일과 출처 표기를 그대로 쓴다
     m = folium.Map(location=[center.lat, center.lng], zoom_start=zoom)
     if theme == "dark":
         m.get_root().header.add_child(folium.Element(DARK_TILE_CSS))
+    elif theme == "auto":
+        m.get_root().header.add_child(folium.Element(AUTO_THEME_CSS))
     return m
 
 
@@ -66,7 +89,8 @@ def fit(m: folium.Map, coords: list[Coord]) -> None:
 def dashed_line(m: folium.Map, coords: list[Coord], theme: str = "light") -> None:
     if len(coords) >= 2:
         folium.PolyLine(
-            [[c.lat, c.lng] for c in coords], color=palette(theme)["line"], weight=3, opacity=0.85, dash_array="8 8"
+            [[c.lat, c.lng] for c in coords], color=palette(theme)["line"], weight=3, opacity=0.85, dash_array="8 8",
+            class_name="ye-line" if theme == "auto" else None,
         ).add_to(m)
 
 
@@ -99,15 +123,20 @@ def nearby_map(base: Place, number: int, nearby: list[Place], radius_km: float, 
     for p in nearby:
         folium.CircleMarker(
             [p.coord.lat, p.coord.lng], radius=7, color="#FFFFFF", weight=2, fill=True,
-            fill_color=dot, fill_opacity=1, tooltip=esc(p.name),
+            fill_color=dot, fill_opacity=1, tooltip=esc(p.name), class_name="ye-dot" if theme == "auto" else None,
             popup=folium.Popup(f"<b>{esc(p.name)}</b><br>{esc(p.category)}", max_width=220),
         ).add_to(m)
     add_numbered_place(m, base, number)
+    if theme == "auto":   # 색은 AUTO_THEME_CSS의 .ye-legend가 정한다
+        box, dot_style = 'class="ye-legend" style="', 'class="dot"'
+    else:
+        box = (f'style="background:{pal["card"]};color:{pal["text"]};border:1px solid {pal["border"]};')
+        dot_style = f'style="color:{dot}"'
     legend = (
-        f'<div style="position:absolute;bottom:18px;left:18px;z-index:9999;background:{pal["card"]};'
-        f'color:{pal["text"]};border:1px solid {pal["border"]};border-radius:10px;padding:6px 12px;font-size:12px;'
+        f'<div {box}position:absolute;bottom:18px;left:18px;z-index:9999;'
+        f'border-radius:10px;padding:6px 12px;font-size:12px;'
         f'font-family:sans-serif"><span style="color:{marker_color(number)}">●</span> 사진 위치 &nbsp; '
-        f'<span style="color:{dot}">●</span> 주변 장소 &nbsp; <span style="color:{pal["accent"]}">◌</span> '
+        f'<span {dot_style}>●</span> 주변 장소 &nbsp; <span style="color:{pal["accent"]}">◌</span> '
         f'반경 {radius_km:g}km</div>'
     )
     m.get_root().html.add_child(folium.Element(legend))

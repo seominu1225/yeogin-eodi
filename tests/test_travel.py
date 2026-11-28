@@ -58,6 +58,18 @@ def test_odsay_summary_text():
         "도보 5분 → 수도권 2호선 잠실→을지로3가 → 수도권 3호선 을지로3가→경복궁 → 도보 8분"
 
 
+def test_odsay_transfer_walk_and_bus_label():
+    # 실제 응답(2026-11-26) 모양: 두 노선 사이 걷기는 거리 0m로 오고, 버스는 lane[].busNo
+    transfer = {"subPath": [
+        {"trafficType": 3, "sectionTime": 3},
+        {"trafficType": 1, "sectionTime": 24, "lane": [{"name": "수도권 2호선"}], "startName": "잠실", "endName": "을지로3가"},
+        {"trafficType": 3, "sectionTime": 3, "distance": 0},
+        {"trafficType": 2, "sectionTime": 10, "lane": [{"busNo": "01A"}], "startName": "북창동", "endName": "영추문"},
+        {"trafficType": 3, "sectionTime": 8}]}
+    expected = "도보 3분 → 수도권 2호선 잠실→을지로3가 → 환승 도보 3분 → 01A번 버스 북창동→영추문 → 도보 8분"
+    assert summarize_odsay_path(transfer) == expected
+
+
 def test_odsay_parses_fastest_path_and_caches(tmp_path, monkeypatch):
     calls = []
 
@@ -169,3 +181,13 @@ def test_api_failure_falls_back_to_estimate_with_warning():
     res = planner.segment(TOWER, PALACE, ["transit"])
     assert res.legs[0].estimated and res.legs[0].mode == "transit"
     assert any("ODsay" in w for w in res.warnings)
+
+
+def test_odsay_real_error_format_too_close(tmp_path, monkeypatch):
+    # 실제 응답(2026-11-26): {"error": {"msg": "출, 도착지가 700m이내입니다.", "code": "-98"}}
+    err = {"error": {"msg": "출, 도착지가 700m이내입니다.", "code": "-98"}}
+    monkeypatch.setattr(tv.requests, "get", lambda url, params, timeout: Resp(200, err))
+    planner = TravelPlanner({"transit": OdsayTransitProvider("k", DiskCache(tmp_path), OdsayUsage(tmp_path / "u"))})
+    # 1km 이상으로 보이는 구간에서 -98이 와도(좌표 오차 등) 추정값으로 대신하고 멈추지 않는다
+    res = planner._fetch(TOWER, PALACE, "transit", [])
+    assert res.estimated

@@ -15,18 +15,20 @@ from streamlit_folium import st_folium
 from core.cache import DiskCache
 from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, REC_CATEGORY_INFO,
                          NEAR_KM, REC_DEFAULT_RADIUS_KM, demo_trip_path, get_key)
-from core.models import PhotoInput, Place, TravelLeg, TripArea, UserHint
+from core.models import PhotoInput, Place, TravelLeg, TripArea
+from core.intake import IntakeItem, decode_pasted, intake
 from core.serialize import load_trip
-from core.trip import MAX_PHOTOS_PER_UPLOAD, TripState
-from locate.exif_reader import PhotoOpenError, file_hash, make_thumbnail, open_image, read_gps, read_taken_at
+from core.trip import TripState
+from locate.exif_reader import PhotoOpenError, open_image
 from locate.locator import MSG_NOT_FOUND, Locator
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
 from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
-from travel.travel import KakaoCarProvider, OdsayTransitProvider, OdsayUsage, TravelPlanner
+from travel.travel import EstimateProvider, KakaoCarProvider, OdsayTransitProvider, OdsayUsage, TravelPlanner
 from view import map_view
+from view.paste_box import paste_box
 from view.export import build_html, format_minutes, leg_detail
-from view.style import BASIS_TEXT, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
+from view.style import BASIS_TEXT, THEME_JS, badge, css, esc, josa_ieyo, logo_html, note, num_badge, title
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
 
@@ -119,32 +121,27 @@ def ingest(files) -> None:
     """업로드 위젯의 사진을 '내 사진 목록'으로 옮긴다. 그 뒤 위젯은 key를 바꿔 비운다."""
     if not files:
         return
-    if len(files) > MAX_PHOTOS_PER_UPLOAD:
-        flash(f"한 번에 최대 {MAX_PHOTOS_PER_UPLOAD}장까지 올릴 수 있어요. 앞의 {MAX_PHOTOS_PER_UPLOAD}장만 받았어요.", "warning")
-        files = files[:MAX_PHOTOS_PER_UPLOAD]
-    added = 0
-    for f in files:
-        data = f.getvalue()
-        pid = file_hash(data)
-        if trip().has_photo(pid):
-            flash(f"'{f.name}'은(는) 이미 올린 사진이에요.", "info")
-            continue
-        try:
-            img = open_image(data)
-            photo = PhotoInput(
-                photo_id=pid, file_path="", thumbnail=make_thumbnail(img, 320),
-                taken_at=read_taken_at(img), gps=read_gps(img), hint=UserHint(), file_name=f.name,
-            )
-            preview = make_thumbnail(img, 900)
-        except PhotoOpenError:
-            flash(f"'{f.name}'은(는) 열 수 없는 사진이라 건너뛰었어요. (손상되었거나 지원하지 않는 형식)", "warning")
-            continue
-        trip().add_photo(photo, data, preview)
-        added += 1
-    if added:
-        flash(f"사진 {added}장을 추가했어요. '여기가 어딘지 찾기'를 누르면 새 사진만 분석해요.", "success")
+    apply_intake([IntakeItem(f.name, f.getvalue(), "upload") for f in files])
     st.session_state["uploader_key"] += 1  # 위젯 비우기
     st.rerun()
+
+
+def ingest_pasted(payload) -> None:
+    """붙여넣기(Ctrl+V·버튼)로 받은 이미지를 업로드와 똑같이 '내 사진 목록'에 넣는다."""
+    if not payload:
+        return
+    items, msgs = decode_pasted(payload)
+    for kind, msg in msgs:
+        flash(msg, kind)
+    if items:
+        apply_intake(items)
+    st.rerun()
+
+
+def apply_intake(items: list[IntakeItem]) -> None:
+    rep = intake(trip(), items)  # 10장 제한, 중복 확인, 열 수 없는 파일 건너뛰기 (core/intake.py)
+    for kind, msg in rep.messages:
+        flash(msg, kind)
 
 
 def uploader(where: str, label: str, compact: bool = False) -> None:
@@ -290,6 +287,8 @@ def sidebar(theme: str) -> None:
             st.checkbox(label, value=m in ("walk", "transit"), key=f"mode_{m}")
         with st.popover("＋ 사진 추가", width="stretch"):
             uploader("side", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+        # 붙여넣기: 사이드바는 어느 탭에서나 그려지므로 여기서 Ctrl+V를 듣는다 (listen=True는 화면에 하나만)
+        ingest_pasted(paste_box("paste_side", listen=True, compact=True))
         st.divider()
         has_demo = demo_trip_path().exists()
         st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
@@ -341,7 +340,8 @@ def tab_upload() -> None:
     left, right = st.columns([3, 2], gap="large")
     with left:
         if not t.photos:
-            uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · JPG, PNG, HEIC · 한 번에 최대 10장")
+            with st.container(key="up_main_box"):
+                uploader("main", "사진을 끌어다 놓거나 눌러서 올리세요 · Ctrl+V로 붙여넣기 · JPG, PNG, HEIC · 한 번에 최대 10장")
         else:
             st.markdown(f"**올린 사진 {len(t.photos)}장**")
             cols = st.columns(3)
@@ -350,7 +350,10 @@ def tab_upload() -> None:
                     photo_tile(photo, i + 1)
             with cols[len(t.photos) % 3]:
                 with st.popover("＋ 추가", width="stretch"):
-                    uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요")
+                    uploader("add", "사진을 더 올리면 목록 끝에 이어서 추가돼요 · Ctrl+V로 붙여넣기도 돼요")
+        # 붙여넣기 버튼 (Ctrl+V는 사이드바의 컴포넌트가 화면 전체에서 듣는다)
+        with st.container(key="paste_main_box"):
+            ingest_pasted(paste_box("paste_main", listen=False))
     with right:
         with st.container(border=True, key="card-howto"):
             st.markdown("**이렇게 알려드려요**")
@@ -387,6 +390,8 @@ def photo_tile(photo: PhotoInput, number: int) -> None:
         st.image(photo.thumbnail, width="stretch")
         if photo.gps:
             st.caption("📍 GPS 있음")
+        elif photo.source == "paste":
+            st.caption("📋 붙여넣은 이미지 · GPS 없음")
         with st.expander("정보 입력", expanded=False):
             with st.form(key=f"hint_{photo.photo_id}", border=False):
                 text = st.text_input("장소 이름·주소 (선택)", value=photo.hint.place_text,
@@ -427,6 +432,9 @@ def tab_location(theme: str) -> None:
     with left:
         st.markdown(num_badge(place_num), unsafe_allow_html=True)
         st.image(t.previews.get(pid) or lp.photo.thumbnail, width="stretch")
+        if lp.photo.source == "paste" and lp.photo.gps is None:
+            st.markdown(note("붙여넣은 이미지는 위치 정보(GPS)가 없어요. 사진 속 글자나 직접 적은 장소 이름으로 찾았어요."),
+                        unsafe_allow_html=True)
         if lp.place:
             result_card(lp)
             b1, b2 = st.columns(2)
@@ -448,7 +456,7 @@ def tab_location(theme: str) -> None:
         focus = lp.place if lp.place else None
         if t.places:
             st_folium(map_view.places_map(t.places, theme, connect=False, focus=focus),
-                      height=520, use_container_width=True, returned_objects=[], key=f"locmap_{theme}")
+                      height=520, use_container_width=True, returned_objects=[], key="locmap")
         else:
             st.info("아직 지도에 표시할 장소가 없어요.")
 
@@ -479,9 +487,8 @@ def fix_panel(pid: str) -> None:
     """후보 목록에서 고르거나 직접 검색해 위치를 정한다."""
     t = trip()
     lp = t.located[pid]
-    others = [c for c in lp.candidates if not (lp.place and c.place_id and c.place_id == lp.place.place_id.replace("photo:", ""))]
-    if lp.place:
-        others = [c for c in lp.candidates if c.name != lp.place.name]
+    # 지금 확정된 장소를 뺀 나머지 후보
+    others = [c for c in lp.candidates if not (lp.place and c.name == lp.place.name)]
     if others:
         st.markdown("**다른 후보**")
         for i, c in enumerate(others):
@@ -573,7 +580,7 @@ def tab_nearby(theme: str) -> None:
                 nearby_card(p, d)
     with right:
         st_folium(map_view.nearby_map(base, t.place_index(base.place_id) + 1, [p for p, _ in shown], radius, theme),
-                  height=560, use_container_width=True, returned_objects=[], key=f"nearmap_{theme}")
+                  height=560, use_container_width=True, returned_objects=[], key="nearmap")
 
 
 def nearby_card(p: Place, dist_km: float) -> None:
@@ -656,7 +663,7 @@ def tab_places(theme: str) -> None:
                               help="위로", width="stretch")
                     st.button("▼", key=f"down_{safe}", on_click=move_place, args=(p.place_id, 1), disabled=i == n,
                               help="아래로", width="stretch")
-                with st.expander("순서 번호·빼기", expanded=False):
+                with st.expander("순서 번호로 옮기기", expanded=False):
                     k = f"order_{safe}_{i}"
                     st.number_input("순서 번호", 1, n, i, key=k, on_change=set_order, args=(p.place_id, k))
                     if p.source == "recommend":
@@ -671,6 +678,8 @@ def tab_places(theme: str) -> None:
             near = a.coord.distance_km(b.coord) < NEAR_KM
             legs = [t.get_leg(a.place_id, b.place_id, m) for m in (["walk"] if near else modes)]
             legs = [leg for leg in legs if leg]
+            if not legs and near:  # 가까운 구간은 API 없이 도보 추정으로 바로 계산할 수 있다
+                legs = [EstimateProvider("walk").get_leg(a, b)]
             if legs:
                 minutes += min(leg.duration_min for leg in legs)
                 known += 1
@@ -679,15 +688,17 @@ def tab_places(theme: str) -> None:
             st.caption("총 직선거리")
             st.markdown(f'<div class="ye-place-name">{total_km:.1f} km</div>', unsafe_allow_html=True)
         with s2.container(border=True, key="card-sum-time"):
-            st.caption("예상 이동 시간" + ("" if known == len(t.segments()) else f" (조회한 {known}구간)"))
+            st.caption("예상 이동 시간")
             st.markdown(f'<div class="ye-place-name">{format_minutes(minutes) if known else "-"}</div>',
                         unsafe_allow_html=True)
+            if known < len(t.segments()):
+                st.caption(f"이동 정보 탭에서 연 {known}/{len(t.segments())}구간 기준")
         st.button("이동 방법 보기", type="primary", width="stretch", key="go_travel", on_click=go_tab,
                   args=("이동 정보",), disabled=n < 2)
     with right:
         # 장소가 가까이 모이면 이름표가 겹치므로 번호만 (이름은 마우스를 올리면)
         st_folium(map_view.places_map(t.places, theme, labels=False), height=560, use_container_width=True,
-                  returned_objects=[], key=f"placemap_{theme}")
+                  returned_objects=[], key="placemap")
 
 
 # ---------------------------------------------------------------
@@ -779,7 +790,7 @@ def tab_travel(theme: str) -> None:
                            mime="text/html", type="primary", width="stretch", key="export_btn", on_click="ignore")
     with right:
         st_folium(map_view.leg_map(a, ai, b, bi, theme), height=520, use_container_width=True,
-                  returned_objects=[], key=f"legmap_{theme}")
+                  returned_objects=[], key="legmap")
 
 
 # ---------------------------------------------------------------
@@ -808,8 +819,13 @@ def main() -> None:
                 st.session_state["goto_tab"] = tab
             st.session_state["demo_started"] = True
             st.rerun()
-    theme = current_theme()
-    st.markdown(css(theme), unsafe_allow_html=True)
+    # 테마: Python이 아는 값(st.context.theme)은 첫 화면·테마 변경 직후에 틀릴 수 있어서
+    # CSS 색·로고·지도는 브라우저가 잰 실제 테마(THEME_JS)를 따라가게 하고("auto"),
+    # Python 값은 스크립트가 돌기 전 기본값으로만 쓴다.
+    st.markdown(css(current_theme()), unsafe_allow_html=True)
+    with st.sidebar:
+        st.html(THEME_JS, unsafe_allow_javascript=True)
+    theme = "auto"
     sidebar(theme)
     if is_demo():
         c1, c2 = st.columns([5, 1], vertical_alignment="center")

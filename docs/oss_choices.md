@@ -52,6 +52,11 @@
 - 주소 검색 `/v2/local/search/address.json`: address_type이 REGION이면 지역명 → "지역 힌트" 판단에 사용
 - 카테고리 코드: AT4 관광명소, CT1 문화시설, FD6 음식점, CE7 카페, AD5 숙박 (core/config.py에 상수)
 - 오류 코드: -401(HTTP 401) 키 오류, -10(HTTP 400) 쿼터 초과, -3/-5(HTTP 403) 앱 설정·권한 문제 → core/errors.py에서 종류별 안내 문구로 변환
+- **실제 호출로 확인 (2026-11-26)**: 문서와 같은 구조. 단, 검색 결과 순서에서 두 가지를 발견해 점수 방식을 고침
+  1. 좌표·반경을 주면 정확도순에 거리가 섞인다 — 서울시청 기준 "서울스카이" 검색에서 정확한 '서울스카이'가 6위
+     → 범위 검색은 15건을 받아 이름 유사도로 다시 정렬
+  2. "LOTTE WORLD MALL" 검색 1위가 몰 안의 옷 가게("무신사 스탠다드 롯데월드몰 잠실점")
+     → 검색어가 '…점'이 아니면 지점·입점 매장을 뒤로
 
 ## 환경변수·테스트
 | 선택 | 대안 | 고른 이유 |
@@ -69,7 +74,10 @@
 - 위치기반 관광정보조회 요청 변수: serviceKey, MobileOS(ETC), MobileApp, _type(json), mapX(경도), mapY(위도), radius(최대 20000m), arrange(E=거리순), contentTypeId, numOfRows, pageNo
 - 관광 타입: 12 관광지, 14 문화시설, 15 축제공연행사, 25 여행코스, 28 레포츠, 32 숙박, 38 쇼핑, 39 음식점
 - 이용허락범위 제한 없음, 이미지는 공공누리 1유형·3유형 (사진을 비방·명예훼손, 기업 CI/BI로 쓰는 것은 금지)
-- **아직 확인 못 한 것** (문서 사이트가 JS로만 열려 내용을 못 읽음): 오퍼레이션 이름 `locationBasedList2`, 응답 JSON 구조(response.body.items.item), 출처 표시 문구 → 실제 키로 1회 호출해 확인 예정. 코드는 결과 없음(items가 빈 글자), 1건(리스트가 아님), XML 오류 응답을 모두 처리하게 방어적으로 작성
+- **실제 호출로 확인 (2026-11-26)**: 오퍼레이션 `locationBasedList2` 맞음. 응답 `response.header.resultCode="0000"`,
+  `response.body.items.item[]` (numOfRows=1이어도 리스트), 결과가 없으면 `items: ""`, 항목 필드 title·addr1·addr2·mapx·mapy·dist·
+  contenttypeid·contentid·firstimage·firstimage2·cpyrhtDivCd("Type3" 등)·tel·lDongRegnCd·lclsSystm1~3. 공공데이터포털의 일반 인증키(64자)를 params로 넘겨 정상 동작
+- 출처 표시 문구는 공식 문서에서 찾지 못함 (아래 출처 표기 표 참고)
 - 인증키: requests의 params가 자동 URL 인코딩하므로 Decoding 키를 넘긴다. Encoding 키(%가 든 키)를 넣으면 코드에서 한 번 풀어서 쓴다
 
 ## 화면 관련
@@ -77,9 +85,29 @@
 | --- | --- | --- |
 | `st.tabs(key=..., on_change="rerun", bind="query-params")` (Streamlit 1.67) | 사이드바 라디오로 페이지 흉내 | "주변 둘러보기" 버튼으로 탭을 코드에서 바꿀 수 있고, 열린 탭만 그려 빠르다. 주소에 탭이 남아 새로고침해도 그대로다. (설치된 버전의 docstring으로 확인) |
 | `st.pills` | 라디오 버튼 | 콘티의 칩 모양과 같다. 선택된 칩 색은 CSS로 남색 처리 |
-| `[theme.light]` / `[theme.dark]` (config.toml) | 라이트만 | 설치된 버전이 라이트·다크 구분 설정을 지원 (`streamlit config show`로 확인). `st.context.theme.type`으로 현재 테마를 알아내 CSS 변수와 로고를 바꾼다 |
+| `[theme.light]` / `[theme.dark]` (config.toml) | 라이트만 | 설치된 버전이 라이트·다크 구분 설정을 지원 (`streamlit config show`로 확인). 현재 테마는 `st.context.theme.type`이 첫 화면·테마 변경 직후에 틀릴 수 있어(공식 문서, GitHub #11920) 브라우저에서 배경 밝기를 재는 작은 스크립트(`st.html(..., unsafe_allow_javascript=True)`)로 알아내 CSS 변수와 로고를 바꾼다 |
 | 다크 지도: OpenStreetMap 타일 + CSS 색 반전 필터 | CartoDB dark_matter, Stadia | folium 1.0에서 CartoDB 타일이 **API 키를 요구**한다는 경고가 나옴(xyzservices 정보 확인). 키 없이 쓰려고 타일 층에만 `filter: invert()`를 걸었다. 마커·점선 색은 그대로 |
 | Pretendard 글꼴 (config.toml theme.font) | CSS로 전체 글꼴 덮어쓰기 | CSS로 덮어쓰면 Streamlit 아이콘 글꼴까지 바뀌어 "upload" 같은 글자가 보이는 문제가 있었다 |
+
+## 클립보드 붙여넣기 (Ctrl+V / 붙여넣기 버튼) — 2026-11-28
+캡처하거나 복사한 이미지를 파일로 저장하지 않고 바로 올리기 위한 기능.
+
+1. **설치된 Streamlit 1.67의 `st.file_uploader`는 붙여넣기를 지원하지 않는다.** 공식 문서
+   (docs.streamlit.io, st.file_uploader, v1.67.0)에 paste·clipboard·Ctrl+V 언급이 없고, 설치된 패키지의
+   docstring과 프런트엔드 코드에도 파일 업로더의 붙여넣기 처리가 없다 (붙여넣기 처리는 `st.chat_input` 등에만 있음).
+2. 그래서 아래 후보를 비교했다.
+
+| 선택 | 대안 | 고른 이유 |
+| --- | --- | --- |
+| **`st.components.v2.component`로 만든 작은 붙여넣기 컴포넌트** (`view/paste_box.py`, HTML·CSS·JS 몇 줄) | `streamlit-paste-button` 0.1.2 (MIT) | streamlit-paste-button은 **버튼만** 있고 Ctrl+V 키 입력은 처리하지 않으며, 2024-01 이후 갱신이 없다. 요구사항(Ctrl+V + 버튼, 어느 탭에서나)을 채우려면 결국 직접 JS가 필요했다. components.v2는 Streamlit 공식 API(1.67 문서 확인)라 **추가 설치·빌드 없이** 인라인 JS로 만들 수 있고, `setTriggerValue`로 이미지를 Python에 보낸다. 컴포넌트가 iframe이 아니라 앱 화면에 바로 붙어 `document`의 paste 이벤트를 들을 수 있다 |
+| | `streamlit-js-eval` 등 JS 실행 패키지 | 결과를 돌려받는 방식이 폴링 위주라 붙여넣기 같은 이벤트에 맞지 않고 의존성만 늘어난다 |
+| | `st.chat_input(accept_file=True)` | 붙여넣기는 되지만 채팅 입력창 모양이라 화면 콘티와 맞지 않는다 |
+
+- 동작: 사이드바의 컴포넌트가 화면 전체의 Ctrl+V를 듣는다(어느 탭에서나). 클립보드에 **이미지 파일이 있을 때만** 가져오고,
+  글자 붙여넣기(입력 칸)는 그대로 둔다. 버튼은 브라우저 Clipboard API(`navigator.clipboard.read`, 보안 연결·localhost에서 동작, 권한 질문이 뜰 수 있음)로 읽는다.
+- 이미지는 data URL(base64)로 보내고 `core/intake.py`가 파일 올리기와 **같은 함수**로 '내 사진 목록'에 넣는다(중복 확인, 10장 제한, 손상 파일 건너뛰기).
+- 캡처 이미지에는 EXIF(GPS)가 없으므로 OCR·직접 입력으로 찾고, 화면에 "붙여넣은 이미지는 위치 정보(GPS)가 없어요"를 안내한다.
+- 보안: 컴포넌트 코드는 우리가 쓴 고정 문자열만 넣는다(사용자 입력을 HTML/JS로 넣지 않음 — 공식 문서 경고 준수).
 
 ## 개발용 도구 (requirements.txt에는 넣지 않음)
 | 선택 | 용도 |
@@ -99,10 +127,14 @@
   `Authorization: KakaoAK {REST 키}`, origin/destination = "경도,위도", priority RECOMMEND, summary=true →
   routes[0].result_code(0 성공, 1 경로 없음, 102/103 주변 도로 없음, 104 5m 이내), summary.distance(m), duration(초), fare.taxi, fare.toll.
   오류: 401/-401 인증, 429 또는 -10 쿼터 초과. 하루 무료 10,000건
+- 카카오모빌리티는 **실제 호출로 확인 (2026-11-26)**: 롯데월드타워→경복궁 summary.distance 18201m, duration 1380초, fare.taxi 22000, fare.toll 0 — 문서와 같음
 - ODsay (lab.odsay.com/guide/releaseReference): `searchPubTransPathT`, SX·SY(출발 경도·위도), EX·EY, apiKey, OPT.
   result.path[].info.totalTime(분), payment, busTransitCount, subwayTransitCount, totalDistance, subPath[].trafficType(1 지하철, 2 버스, 3 도보).
   오류 -98(700m 이내), -99(결과 없음). 오류 응답 형식은 문서에 없어 {code,msg}와 [{code,message}] 둘 다 처리
 - ODsay 키에는 '/' 같은 글자가 있어 URL에 직접 붙이지 않고 requests params로 넘긴다
+- ODsay는 **실제 호출 2회로 확인 (2026-11-26, 사용자 확인 후)**: 롯데월드타워→경복궁 경로 21개, 가장 빠른 경로 47분·1750원·2호선→3호선(환승 1회).
+  필드는 문서와 같음(info.totalTime/payment/busTransitCount/subwayTransitCount/totalDistance/totalWalk, subPath[].trafficType/sectionTime/lane[].name·busNo/startName/endName).
+  오류 형식은 `{"error": {"msg": "출, 도착지가 700m이내입니다.", "code": "-98"}}` (code는 문자열). 두 노선 사이 걷기는 distance 0m로 와서 "환승 도보"로 표시
 
 ## 출처 표기 (각 약관·안내에서 확인, 2026-11-26)
 | 출처 | 확인한 조건 | 적용 |

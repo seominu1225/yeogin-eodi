@@ -70,6 +70,7 @@ class PhotoInput:
     gps: Optional[Coord] = None
     hint: UserHint = field(default_factory=UserHint)
     file_name: str = ""
+    source: str = "upload"             # "upload"(파일 올리기) | "paste"(클립보드 붙여넣기)
 
 
 @dataclass

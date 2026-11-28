@@ -87,7 +87,10 @@ def name_similarity(query: str, name: str) -> float:
     q, n = _norm(query), _norm(name)
     if not q or not n:
         return 0.0
-    return max(fuzz.ratio(q, n), fuzz.partial_ratio(q, n) * 0.9)
+    # 짧은 쪽이 긴 쪽의 절반도 안 되면 부분 일치를 덜 믿는다
+    # (실제 검색에서 "WORLD"가 "T world PS&M 을지로점"과 높은 점수를 받은 문제)
+    coverage = min(len(q), len(n)) / max(len(q), len(n))
+    return max(fuzz.ratio(q, n), fuzz.partial_ratio(q, n) * (0.9 if coverage >= 0.5 else 0.7))
 
 
 def _cross_script(query: str, name: str) -> bool:
@@ -104,6 +107,26 @@ def hit_score(query: str, hit: SearchHit, rank: int) -> float:
     else:
         sim = name_similarity(query, hit.name)
     return round(min(sim * 0.8 + rank_bonus, 100.0), 1)
+
+
+_BRANCH = re.compile(r"\S+점$")  # "잠실점", "롯데월드몰점" 같은 지점·입점 매장 이름
+
+
+def is_branch(name: str) -> bool:
+    """여러 단어 중 마지막이 '…점'이면 지점·입점 매장 (예: '무신사 스탠다드 롯데월드몰 잠실점')."""
+    words = name.split()
+    return len(words) >= 2 and bool(_BRANCH.fullmatch(words[-1]))
+
+
+def rank_hits(query: str, hits: list[SearchHit]) -> list[SearchHit]:
+    """검색 결과 순서 다듬기: 지점·입점 매장은 뒤로 보낸다.
+
+    실제 카카오 검색에서 "LOTTE WORLD MALL"의 1위가 몰 안의 옷 가게("… 롯데월드몰 잠실점")였다.
+    간판은 보통 건물·시설 자체를 가리키므로, 검색어가 '…점'으로 끝나지 않으면 지점을 뒤로 미룬다.
+    """
+    if is_branch(query) or query.strip().endswith("점"):
+        return hits
+    return [h for h in hits if not is_branch(h.name)] + [h for h in hits if is_branch(h.name)]
 
 
 def _region1(address: str) -> str:
@@ -190,9 +213,16 @@ class Locator:
             return default
 
     def _search(self, query: str, scope: SearchScope, size: int = 5) -> list[SearchHit]:
-        return self._safe(
-            self.searcher.search_keyword, query, center=scope.center, radius_m=scope.radius_m, size=size, default=[]
+        # 좌표·반경을 주면 카카오 정확도순에 거리가 섞여, 가까운 비슷한 이름이 정확한 이름보다 앞에 온다
+        # (실제: 서울시청 기준 "서울스카이" 검색 → 정확한 '서울스카이'가 6위). 그래서 넉넉히 받아 이름 유사도로 다시 정렬한다.
+        want = size
+        fetch = max(size, 15) if scope.center is not None else size
+        hits = self._safe(
+            self.searcher.search_keyword, query, center=scope.center, radius_m=scope.radius_m, size=fetch, default=[]
         )
+        if scope.center is not None and hits and not any(_cross_script(query, h.name) for h in hits[:1]):
+            hits = sorted(hits, key=lambda h: -name_similarity(query, h.name))  # 같은 점수면 카카오 순서 유지
+        return rank_hits(query, hits)[:want]
 
     # ---------- 1. 사용자 입력 ----------
     def _from_user(self, text: str, scope: SearchScope) -> tuple[list[PlaceCandidate], Optional[SearchScope]]:
@@ -217,7 +247,7 @@ class Locator:
             for h in hits:
                 dist = h.distance_m if h.distance_m is not None else gps.distance_km(h.coord) * 1000
                 # 가까울수록, 관광지·문화시설일수록 높은 점수
-                bonus = 10 if code in (KAKAO_CAT_TOURIST, KAKAO_CAT_CULTURE) else 0
+                bonus = {KAKAO_CAT_TOURIST: 10, KAKAO_CAT_CULTURE: 5}.get(code, 0)
                 score = max(50.0, 85 + bonus - dist * 0.4)
                 cands.append(_hit_to_candidate(h, round(min(score, 100), 1), "gps", "사진의 GPS 정보"))
         # 주변에 등록된 장소가 없으면 주소(건물 이름)를 후보로
