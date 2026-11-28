@@ -361,6 +361,8 @@ class Locator:
 
         if confirmed:
             result.place = candidate_to_place(confirmed, photo)
+            if confirmed.basis != "ocr":  # OCR 후보가 흩어졌다는 안내는 OCR로 정했을 때만 의미가 있다
+                result.warnings = [w for w in result.warnings if w != MSG_PICK_CITY]
             city = self.area.city
             if city and city in CITIES and city not in confirmed.address:
                 result.warnings.append(MSG_OTHER_CITY)
