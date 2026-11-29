@@ -5,7 +5,7 @@
 ## 웹 화면
 | 선택 | 대안 | 고른 이유 |
 | --- | --- | --- |
-| Streamlit 1.67 | Flask + HTML/JS, Gradio | 파이썬만으로 화면·상태 관리(session_state)·파일 업로드를 만들 수 있어 1인 4주 개발에 맞다. Gradio는 탭·사이드바 등 여러 화면 구성이 상대적으로 제한적이다. |
+| Streamlit 1.67 | Flask + HTML/JS, Gradio | 파이썬만으로 화면·상태 관리(session_state)·파일 업로드를 만들 수 있어 4주 일정에 맞다. Gradio는 탭·사이드바 등 여러 화면 구성이 상대적으로 제한적이다. |
 | streamlit-folium 0.28 | pydeck(Streamlit 내장), st.map | Folium의 번호 마커, 점선(PolyLine dash), 반경 원, 팝업을 그대로 쓸 수 있다. st.map은 마커 꾸미기가 어렵다. |
 | Folium 1.0 | Leaflet 직접 작성 | 파이썬 코드로 Leaflet 지도를 만들고, HTML 내보내기 파일에도 같은 지도를 그대로 넣을 수 있다. |
 
