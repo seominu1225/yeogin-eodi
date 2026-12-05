@@ -153,8 +153,27 @@ def _fix_ocr_word(word: str) -> str:
     return hit[0].capitalize() if word[:1].isupper() else hit[0]   # 첫 글자 대문자는 그대로 (고유 이름 판단에 쓰임)
 
 
+_GLUE_WORDS = sorted((k for k in PLACE_WORDS_EN if " " not in k and len(k) >= 4), key=len, reverse=True)
+
+
+def _split_glued(word: str) -> list[str]:
+    """OCR이 띄어쓰기를 빠뜨려 장소 낱말이 붙은 경우 떼어 낸다: "WORLDMALL" → WORLD, MALL (앞부분이 3글자 이상일 때만)."""
+    low = word.lower()
+    if low in PLACE_WORDS_EN:
+        return [word]
+    for g in _GLUE_WORDS:
+        if low.endswith(g) and len(low) - len(g) >= 3 and low[:-len(g)].isalpha():
+            return [word[:-len(g)], word[-len(g):]]
+    return [word]
+
+
 def _tokens(text: str) -> list[str]:
-    return [_fix_ocr_word(t.strip(".'’")) for t in _TOKEN.findall(text) if t.strip(".'’")]
+    out: list[str] = []
+    for t in _TOKEN.findall(text):
+        t = t.strip(".'’")
+        if t:
+            out += [_fix_ocr_word(p) for p in _split_glued(t)]
+    return out
 
 
 def english_key(phrase: str) -> tuple[str, str]:
@@ -301,6 +320,8 @@ def english_place_phrases(text: str, limit: int = 3) -> list[str]:
     for p in found:
         if p.lower() in _CITY_ONLY or len(p.replace(" ", "")) < 3 or p in out:
             continue
+        if not english_key(p)[1]:
+            continue   # 고유 이름 없이 장소 낱말만 있으면("GATE", "MARKET") 어디인지 알 수 없다 (실제: 'GATE' → 청계광장 경사로)
         out.append(p)
     has_place_word = lambda p: any(w.lower() in PLACE_WORDS_EN for w in _tokens(p))  # noqa: E731
     out.sort(key=lambda p: (not has_place_word(p), -len(p)))

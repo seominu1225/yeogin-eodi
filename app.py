@@ -26,7 +26,7 @@ from locate.english_names import PlaceNameIndex
 from core.errors import ApiError
 from locate.image_match import (MODEL_DOWNLOAD_MB, MSG_HARD_PHOTOS, MSG_NEED_CITY_OR_NATION, NATION, BuildPaused,
                                 ImageMatcher, OpenClipEmbedder, kogl_text)
-from locate.locator import MSG_NOT_FOUND, Locator
+from locate.locator import MSG_NOT_FOUND, Locator, named_place
 from locate.ocr import EasyOcrEngine
 from locate.place_search import KakaoPlaceSearcher
 from recommend.nearby import TourApiClient, recommend_nearby, walk_minutes
@@ -56,6 +56,7 @@ def init_state() -> None:
     ss.setdefault("nearby_place", None)     # 주변 정보 탭의 기준 장소
     ss.setdefault("fix_open", {})           # 사진별 "위치가 달라요" 열림 여부
     ss.setdefault("manual_results", {})     # 사진별 직접 검색 결과
+    ss.setdefault("named_results", [])      # '장소 이름으로 추가' 검색 결과
     ss.setdefault("merge_ignored", set())   # "따로 두기"를 고른 중복 장소 쌍
     # 다른 탭으로 보내는 버튼은 goto_tab에 적어 두고, 탭 위젯을 만들기 전에 반영한다
     if ss.get("goto_tab"):
@@ -305,6 +306,35 @@ def add_recommended(place: Place) -> None:
         flash(josa(f"'{place.name}'", "을를") + " 내 장소 목록 끝에 추가했어요.", "success")
 
 
+def add_named_place(cand) -> None:
+    """'장소 이름으로 추가'에서 고른 곳을 장소 목록 끝에 넣는다."""
+    st.session_state["named_results"] = []
+    place = named_place(cand)
+    if trip().add_recommended(place):
+        flash(josa(f"'{place.name}'", "을를") + " 내 장소 목록 끝에 추가했어요.", "success")
+    else:
+        flash("이미 목록에 있는 장소예요.", "info")
+
+
+def named_place_form() -> None:
+    """사진 없이 장소 이름으로 추가하기 (예: 사진은 없지만 꼭 가고 싶은 곳)."""
+    with st.expander("➕ 사진 없이 장소 이름으로 추가", expanded=False):
+        with st.form("named_form", border=False):
+            q = st.text_input("장소 이름이나 주소", key="named_q", placeholder="예: 경복궁", label_visibility="collapsed")
+            if st.form_submit_button("검색"):
+                locator = Locator(get_searcher(), None, trip_area())
+                st.session_state["named_results"] = locator.search_manual(q) if q.strip() else []
+                if locator.api_errors:
+                    st.warning(locator.api_errors[0].user_message)
+                elif not st.session_state["named_results"]:
+                    st.info("검색 결과가 없어요. 다른 이름으로 검색해 보세요." if not is_demo()
+                            else "데모 모드에서는 미리 저장한 장소만 검색돼요 (예: 경복궁).")
+        for i, c in enumerate(st.session_state.get("named_results", [])[:6]):
+            col1, col2 = st.columns([4, 1])
+            col1.markdown(f"**{esc(c.name)}**<br><span class='ye-muted'>{esc(c.address)}</span>", unsafe_allow_html=True)
+            col2.button("추가", key=f"named_{i}", on_click=add_named_place, args=(c,))
+
+
 def merge_places(keep_id: str, drop_id: str) -> None:
     trip().remove_place(drop_id)
     flash("같은 장소를 하나로 합쳤어요.", "success")
@@ -400,7 +430,7 @@ def sidebar(theme: str) -> None:
         has_demo = demo_trip_path().exists()
         st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
                   disabled=not has_demo)
-        st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요" if has_demo
+        st.caption("예시 사진 3장과 장소 4곳으로 모든 기능을 바로 볼 수 있어요" if has_demo
                    else "데모 데이터가 아직 없어요 (scripts/build_demo.py로 만들어요)")
         if trip().photos:
             with st.popover("처음부터 다시", width="stretch"):
@@ -797,6 +827,7 @@ def tab_places(theme: str) -> None:
     t = trip()
     if not t.places:
         st.info("위치를 찾은 장소가 여기에 순서대로 모여요.")
+        named_place_form()
         return
     left, right = st.columns([2, 3], gap="large")
     n = len(t.places)
@@ -812,7 +843,8 @@ def tab_places(theme: str) -> None:
                     c1.image(thumb, width="stretch")
                 else:  # 사진 없는 추천 장소는 기본 아이콘
                     c1.markdown(f'<div class="ye-thumb-empty ye-thumb-icon">{thumb_icon(p)}</div>', unsafe_allow_html=True)
-                src = "" if p.source == "photo" else " " + badge("추천에서 추가", "gray")
+                src = {"photo": "", "manual": " " + badge("이름으로 추가", "gray")}.get(
+                    p.source, " " + badge("추천에서 추가", "gray"))
                 memo = f'<div class="ye-muted">📝 {esc(p.memo)}</div>' if p.memo else ""
                 c2.markdown(f'<div class="ye-strong">{esc(p.name)}{src}</div>'
                             f'<div class="ye-muted">{esc(short_address(p.address))}</div>{memo}',
@@ -825,7 +857,7 @@ def tab_places(theme: str) -> None:
                 with st.expander("순서 번호로 옮기기", expanded=False):
                     k = f"order_{safe}_{i}"
                     st.number_input("순서 번호", 1, n, i, key=k, on_change=set_order, args=(p.place_id, k))
-                    if p.source == "recommend":
+                    if p.source in ("recommend", "manual"):
                         st.button("목록에서 빼기", key=f"rm_{safe}", on_click=remove_place, args=(p.place_id,))
                     else:
                         st.caption("사진 장소는 '사진 올리기' 탭에서 사진을 지우면 빠져요.")
@@ -852,6 +884,7 @@ def tab_places(theme: str) -> None:
                         unsafe_allow_html=True)
             if known < len(t.segments()):
                 st.caption(f"이동 정보 탭에서 연 {known}/{len(t.segments())}구간 기준")
+        named_place_form()
         st.button("이동 방법 보기", type="primary", width="stretch", key="go_travel", on_click=go_tab,
                   args=("이동 정보",), disabled=n < 2)
     with right:

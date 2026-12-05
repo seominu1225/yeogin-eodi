@@ -156,3 +156,17 @@ def test_export_button_present():
     at = run_app("이동 정보", far_trip())
     assert not at.exception
     assert len(at.get("download_button")) == 1  # "결과 저장하기(HTML)" 버튼
+
+
+def test_add_place_by_name_without_photo():
+    """사진 없이 장소 이름으로 추가 → 목록 끝에 '이름으로 추가' 장소가 들어가고, 뺄 수도 있다."""
+    at = run_app("장소 목록", sample_trip())
+    at.session_state["named_results"] = [PlaceCandidate("경복궁", Coord(37.5796, 126.9770), "서울 종로구 사직로 161",
+                                                       basis="manual", basis_text="경복궁", place_id="kakao:gb")]
+    at.run()
+    at.button(key="named_0").click().run()
+    places = at.session_state["trip"].places
+    assert places[-1].name == "경복궁" and places[-1].source == "manual" and places[-1].photo_id is None
+    assert any("이름으로 추가" in m.value for m in at.markdown)
+    at.button(key="rm_manual_kakao_gb").click().run()
+    assert "경복궁" not in [p.name for p in at.session_state["trip"].places]
