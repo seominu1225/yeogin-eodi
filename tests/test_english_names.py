@@ -122,3 +122,10 @@ def test_color_masks_pick_out_red_sign_letters():
     assert px == (255, 255, 255)                              # 바탕은 흰색
     raws = [RawOcr("{교 - 트 -", 0.03, (100, 0, 700, 80)), RawOcr("GATE", 0.49, (0, 0, 40, 20))]
     assert [r.text for r in color_retry_targets(raws, 1600)] == ["{교 - 트 -"]   # 넓고 거의 못 읽은 상자만
+
+
+def test_glued_place_word_and_generic_only_phrase():
+    # 실제: 데모 사진 2에서 OCR이 'LOTTE WORLDMALL'로 붙여 읽음, 'GATE'(출입구 번호판)로 청계광장 경사로를 찾음
+    assert english_place_phrases("LOTTE WORLDMALL") == ["LOTTE WORLD MALL"]
+    assert english_place_phrases("GATE") == []
+    assert english_place_phrases("MARKET") == []
