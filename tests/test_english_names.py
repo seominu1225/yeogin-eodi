@@ -100,3 +100,25 @@ def test_english_ocr_pass_merge_and_short_latin_filter():
     assert "감천문화마을" in merged and "GamcheonMunhwa" not in merged   # 한글 간판 자리는 한국어 모델 결과 유지
     texts = [t.text for t in clean_ocr_results([RawOcr("SO", 0.9, (0, 0, 300, 100))], (1000, 800))]
     assert texts == []   # 영어 1~2글자는 버린다
+
+
+def test_low_confidence_hangul_noise_is_replaced_by_english():
+    # 실제: 데모 사진 1의 'GYRO'를 한국어 모델은 'E;Yi_뼈'(신뢰도 0.02)로, 영어 모델은 'GYRRO'(0.61)로 읽었다
+    base = [RawOcr("E;Yi_뼈", 0.02, (638, 1060, 1113, 1180))]
+    merged = merge_english_pass(base, [RawOcr("GYRRO", 0.61, (638, 1060, 1113, 1180))])
+    assert [r.text for r in merged] == ["GYRRO"]
+
+
+def test_color_masks_pick_out_red_sign_letters():
+    from PIL import ImageDraw, ImageFont
+    from locate.ocr import color_masks, color_retry_targets
+
+    img = Image.new("RGB", (600, 120), (150, 160, 170))      # 회색 유리 배경
+    d = ImageDraw.Draw(img)
+    d.text((20, 20), "LOTTE WORLD MALL", fill=(200, 30, 40), font=ImageFont.load_default(size=60))
+    masks = color_masks(img)
+    assert len(masks) == 1                                    # 빨강만 글자로 남는다
+    px = masks[0].getpixel((5, 5))
+    assert px == (255, 255, 255)                              # 바탕은 흰색
+    raws = [RawOcr("{교 - 트 -", 0.03, (100, 0, 700, 80)), RawOcr("GATE", 0.49, (0, 0, 40, 20))]
+    assert [r.text for r in color_retry_targets(raws, 1600)] == ["{교 - 트 -"]   # 넓고 거의 못 읽은 상자만

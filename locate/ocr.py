@@ -65,10 +65,32 @@ def merge_english_pass(base: list[RawOcr], english: list[RawOcr]) -> list[RawOcr
         if _HANGUL_CHAR.search(e.text) or len(e.text.strip()) < 3:
             continue
         same_spot = [b for b in out if _overlap(b.box, e.box) > 0.5]
-        if any(_HANGUL_CHAR.search(b.text) for b in same_spot):
-            continue                      # 한글 간판은 한국어 모델 결과를 믿는다
+        if any(_HANGUL_CHAR.search(b.text) and b.confidence >= max(e.confidence, LOW_CONF) for b in same_spot):
+            continue                      # 한글 간판은 한국어 모델 결과를 믿는다 (단, 거의 못 읽은 잡음은 빼고)
         out = [b for b in out if b not in same_spot] + [e]
     return out
+
+
+LOW_CONF = 0.3          # 이보다 낮으면 '거의 못 읽음'
+COLOR_MIN_WIDTH = 0.2   # 사진 폭의 20% 이상인 글자 상자만 색 분리로 다시 읽는다 (큰 간판)
+
+
+def color_masks(crop: Image.Image, threshold: int = 40) -> list[Image.Image]:
+    """색 있는 글자만 남긴 흑백 이미지들 (빨강·초록·파랑이 다른 색보다 뚜렷한 곳 → 검은 글자, 나머지 → 흰 바탕).
+    유리창에 붙은 빨간 간판처럼 배경이 비쳐 글자가 묻힐 때 쓴다 (실제: 데모 사진 2 'LOTTE WORLD MALL')."""
+    a = np.asarray(crop.convert("RGB")).astype(int)
+    out = []
+    for ch in range(3):
+        others = np.max(np.delete(a, ch, axis=2), axis=2)
+        mask = (a[..., ch] - others) > threshold
+        if 0.02 <= mask.mean() <= 0.5:     # 글자라고 보기 어려운 경우(거의 없음·대부분)는 건너뜀
+            out.append(Image.fromarray(np.where(mask, 0, 255).astype("uint8")).convert("RGB"))
+    return out
+
+
+def color_retry_targets(raws: list[RawOcr], width: int) -> list[RawOcr]:
+    """색 분리로 다시 읽을 글자 상자: 넓은데(큰 간판) 거의 못 읽은 것."""
+    return [r for r in raws if r.confidence < LOW_CONF and (r.box[2] - r.box[0]) >= COLOR_MIN_WIDTH * width]
 
 
 class EasyOcrEngine(OcrEngine):
@@ -114,6 +136,25 @@ class EasyOcrEngine(OcrEngine):
         # "Weffinally mmadefftoGamcheon"처럼 붙여 읽고 신뢰도도 낮다. 실측: docs/dev_log.md)
         if self.english_pass and any(needs_english_pass(r) for r in raws):
             raws = merge_english_pass(raws, self._to_raws(self._get_en_reader().readtext(arr)))
+        if self.english_pass:
+            raws = self._color_retry(img, raws)
+        return raws
+
+    def _color_retry(self, img: Image.Image, raws: list[RawOcr]) -> list[RawOcr]:
+        """넓은데 거의 못 읽은 글자 상자를 색 분리 이미지로 한 번 더 읽는다. 더 잘 읽히면(신뢰도 0.4 이상) 바꾼다."""
+        for r in color_retry_targets(raws, img.width):
+            pad = 12
+            x0, y0 = max(0, int(r.box[0]) - pad), max(0, int(r.box[1]) - pad)
+            crop = img.crop((x0, y0, min(img.width, int(r.box[2]) + pad), min(img.height, int(r.box[3]) + pad)))
+            best = None
+            for m in color_masks(crop):
+                arr = np.array(m)
+                for reader in (self._get_en_reader(), self._get_reader()):
+                    for _, text, conf in reader.readtext(arr):
+                        if conf >= 0.4 and (best is None or conf > best[1]):
+                            best = (str(text), float(conf))
+            if best:
+                raws = [x for x in raws if x is not r] + [RawOcr(best[0], best[1], r.box)]
         return raws
 
 
