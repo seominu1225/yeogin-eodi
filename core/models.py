@@ -13,7 +13,7 @@ from typing import Literal, Optional
 # 이동수단, 근거, 출처, 추천 카테고리에 쓸 수 있는 값을 미리 정해 둔다.
 TravelMode = Literal["walk", "transit", "car"]
 Basis = Literal["user", "gps", "ocr", "image", "manual"]
-PlaceSource = Literal["photo", "recommend"]
+PlaceSource = Literal["photo", "recommend", "manual"]   # manual: 사진 없이 장소 이름으로 추가
 RecCategory = Literal["see", "play", "eat", "stay"]
 
 TRAVEL_MODES: tuple[str, ...] = ("walk", "transit", "car")

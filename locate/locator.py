@@ -510,6 +510,22 @@ class Locator:
         return [_hit_to_candidate(h, hit_score(query, h, i), "manual", query) for i, h in enumerate(hits)]
 
 
+def named_place(c: PlaceCandidate, memo: str = "") -> Place:
+    """사진 없이 장소 이름으로 찾은 후보 → 장소 목록에 넣을 Place (출처 "manual", 근거 "user")."""
+    return Place(
+        place_id=f"manual:{c.place_id or c.name}",
+        name=c.name,
+        coord=c.coord,
+        address=c.address,
+        category=c.category,
+        memo=memo,
+        source="manual",
+        basis="user",
+        basis_text=c.basis_text,
+        data_source="kakao",
+    )
+
+
 def set_manual_place(located: LocatedPhoto, candidate: PlaceCandidate) -> LocatedPhoto:
     """사용자가 후보 중 하나를 고르거나 직접 검색으로 정한 위치를 확정한다.
 
