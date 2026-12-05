@@ -430,7 +430,7 @@ def sidebar(theme: str) -> None:
         has_demo = demo_trip_path().exists()
         st.button("데모 모드로 체험하기", width="stretch", key="demo_btn", on_click=start_demo,
                   disabled=not has_demo)
-        st.caption("예시 사진 3장으로 모든 기능을 바로 볼 수 있어요" if has_demo
+        st.caption("예시 사진 3장과 장소 4곳으로 모든 기능을 바로 볼 수 있어요" if has_demo
                    else "데모 데이터가 아직 없어요 (scripts/build_demo.py로 만들어요)")
         if trip().photos:
             with st.popover("처음부터 다시", width="stretch"):
