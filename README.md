@@ -283,7 +283,12 @@ docs/                      # 오픈소스 선택 기록, 개발 기록, 발표 �
 ## 11. 팀원
 | 이름 | 역할 |
 | --- | --- |
-|  |  |
+|정종훈  | 프로젝트 총괄 · 발표 자료 제작 |
+|서민우  | 기능 구현 코드 · 발표 |
+|이윤구  | 기능 구현 보조 및 데이터·시연 검증 |
+|나은호  | 프로젝트 아이디어 기획 |
+|우현서  | 화면(UI/UX) 구성 및 로고 디자인 |
+
 
 ---
 개발 과정은 [docs/dev_log.md](docs/dev_log.md), 발표 자료는 [docs/presentation_notes.md](docs/presentation_notes.md), 진행 상황은 [docs/progress.md](docs/progress.md)에 있습니다.
