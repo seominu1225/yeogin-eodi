@@ -22,10 +22,16 @@ def block_external_api(monkeypatch, tmp_path):
     monkeypatch.setattr(requests, "get", blocked)
     # 기본 캐시·호출 기록 위치를 임시 폴더로 (진짜 .cache, data/usage를 건드리지 않게)
     import core.cache
-    import travel.travel
 
     monkeypatch.setattr(core.cache, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(core.cache.DiskCache.__init__, "__defaults__", (tmp_path / "cache", False))
-    monkeypatch.setattr(travel.travel, "USAGE_DIR", tmp_path / "usage")
-    monkeypatch.setattr(travel.travel.OdsayUsage.__init__, "__defaults__",
-                        (tmp_path / "usage",) + travel.travel.OdsayUsage.__init__.__defaults__[1:])
+    import core.config
+    import core.usage
+
+    monkeypatch.setattr(core.usage, "USAGE_DIR", tmp_path / "usage")
+    # 하루 사용 한도는 테스트마다 꺼진 상태에서 시작한다 (켜는 테스트는 직접 켠다)
+    monkeypatch.setattr(core.usage, "_limits_on", False)
+    monkeypatch.setattr(core.usage, "_memory_counts", {})
+    # 내 PC에 .streamlit/secrets.toml이 있어도 테스트에서는 읽지 않고, 공개 사이트 설정도 끈다
+    monkeypatch.setattr(core.config, "_from_secrets", lambda name: "")
+    monkeypatch.setenv("PUBLIC_DEPLOY", "0")
