@@ -178,19 +178,30 @@ API 키 없이, 인터넷이 없어도 모든 탭이 동작합니다 (지도 그
 
 ### 처음 실행할 때 알아 둘 것
 - 처음 OCR을 쓸 때 EasyOCR 모델(약 100MB)을, 처음 사진 모양 찾기를 쓸 때 OpenCLIP 모델(약 600MB)을 내려받습니다.
-- 사진 모양 찾기의 **전국 정답지**는 저장소에 들어 있지 않습니다. 한 번 만들어 두면 됩니다 (TourAPI 키 필요, 약 20분, 저장 35MB, 끊기면 다시 실행하면 이어서):
-  `python scripts/build_image_index.py`
-- 영어 장소 이름을 더 잘 찾으려면 관광지 이름 목록(3만여 곳)을 한 번 만들어 둡니다 (TourAPI 32회, 1분 안팎). 없어도 카카오 검색만으로 동작합니다:
-  `python scripts/build_place_names.py`
-- PyTorch를 CPU 전용으로 가볍게 설치하려면 `pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`를 먼저 실행합니다.
+- 사진 모양 찾기의 서울·전국 정답지(`data/image_index/`, 38MB)와 영어 장소 이름 목록(`data/place_names/`, 4MB)은 저장소에 들어 있습니다 (TourAPI 공개 정보로 만든 장소 정보와 사진 모양 숫자뿐, 사진 파일은 없음). 다시 만들려면 `python scripts/build_image_index.py`, `python scripts/build_place_names.py` (TourAPI 키 필요)
+- `requirements.txt`는 PyTorch를 CPU 전용 판으로 받습니다 (`--extra-index-url`).
 
 ### 문제가 생기면
 | 증상 | 확인할 것 |
 | --- | --- |
-| "○○ 키가 .env에 없어요" | `.env` 파일 이름(앞에 점), 키 이름 철자, 저장 후 앱 다시 실행 |
+| "○○ 키가 설정되어 있지 않아요" | `.env` 파일 이름(앞에 점), 키 이름 철자, 저장 후 앱 다시 실행 |
 | 대중교통만 "추정"으로 나옴 | ODsay에 등록한 IP와 지금 인터넷의 공인 IP가 같은지, 오늘 30회를 다 썼는지 (사이드바·이동 정보 탭에 남은 횟수 표시) |
 | 사진을 넣어도 위치를 못 찾음 | 간판·장소 이름이 보이게 캡처했는지, 인스타는 게시물 전체를 캡처했는지. 아는 동네 이름을 "정보 입력"에 적으면 범위를 좁혀 다시 찾아요 |
 | Ctrl+V가 안 됨 | 이미지가 클립보드에 있는지(글자 복사는 사진으로 받지 않음), 입력 칸 밖을 한 번 클릭한 뒤 다시 Ctrl+V |
+
+### 공개 배포 (Streamlit Community Cloud)
+- 메인 파일 `app.py`, Python **3.11**. API 키는 앱 설정의 **Secrets**에 TOML로 넣습니다 (`.env`와 `.streamlit/secrets.toml`은 커밋하지 않음). 코드는 Secrets → 환경변수(.env) 순서로 키를 읽습니다:
+  ```toml
+  KAKAO_REST_API_KEY = ""
+  TOUR_API_KEY = ""
+  ODSAY_API_KEY = ""
+  ```
+- Community Cloud에서 실행되면 공개 사이트 설정이 자동으로 켜집니다 (`/mount/src/` 폴더로 판단, Secrets에 `PUBLIC_DEPLOY = "1"` 또는 `"0"`을 넣어 직접 정할 수도 있음):
+  - **하루 사용 한도**: ODsay 25회, 카카오 로컬 3,000회, 카카오모빌리티 300회, TourAPI 600회 (`core/config.py`의 `DAILY_LIMITS`). 넘으면 API를 부르지 않고 안내 문구를 띄우며, 이동 정보는 추정값으로 보여줍니다. 앱을 다시 시작하면 횟수 기록이 지워질 수 있습니다
+  - **ODsay**는 등록한 IP에서만 동작하는데 Community Cloud의 IP는 정해져 있지 않습니다. 인증에 실패하면 1시간 동안 다시 부르지 않고, 대중교통은 "추정" 배지와 안내 문구로 보여줍니다. 데모 모드는 저장된 실제 결과를 그대로 보여줍니다
+  - **메모리(2.7GB)**: OCR은 사진을 100만 화소 이하로 줄여 한 번에 한 장씩 읽습니다. 모든 모델과 정답지를 불러온 상태의 최대 메모리는 약 2.4GB입니다 (2026-12-18, Windows에서 측정). 해상도를 줄였기 때문에 작은 간판 글자는 내 PC보다 덜 읽힐 수 있습니다. 메모리가 모자라면 Secrets에 `IMAGE_MATCH = "off"`를 넣어 사진 모양 찾기 모델(약 600MB)을 끕니다
+  - 방문자가 입력한 장소 이름이나 사진 위치가 든 검색 응답은 디스크에 저장하지 않고 메모리에만 둡니다. 올린 사진도 디스크에 저장하지 않습니다 (세션 메모리에만 있고, 탭을 닫으면 사라짐)
+  - 정답지 만들기 버튼은 숨깁니다
 
 ### 개발자용
 - 테스트: `pytest` (외부 API는 모두 가짜 응답으로 대체 — 실제 호출은 막혀 있습니다)
