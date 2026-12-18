@@ -104,7 +104,7 @@ def test_odsay_stops_near_limit(tmp_path):
     assert usage.remaining() == 2 and not usage.can_call()
     with pytest.raises(ApiError) as e:
         OdsayTransitProvider("k", DiskCache(tmp_path), usage).get_leg(TOWER, PALACE)
-    assert e.value.kind == "quota"
+    assert e.value.kind == "daily_limit" and "데모 모드" in e.value.user_message
 
 
 @pytest.mark.parametrize("err,kind", [
