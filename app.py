@@ -15,8 +15,10 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from core.cache import DiskCache
-from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, REC_CATEGORY_INFO,
-                         NEAR_KM, REC_DEFAULT_RADIUS_KM, demo_trip_path, get_key)
+from core.config import (API_KEY_NAMES, CITIES, CITY_NONE, DEMO_API_CACHE, OCR_PUBLIC_MAX_PIXELS, REC_CATEGORY_INFO,
+                         NEAR_KM, REC_DEFAULT_RADIUS_KM, demo_trip_path, get_key, get_setting, is_public_deploy)
+from core.cache import MemoryCache
+from core.usage import enable_daily_limits
 from core.models import PhotoInput, Place, TravelLeg, TripArea
 from core.intake import IntakeItem, decode_pasted, intake
 from core.serialize import load_trip
@@ -38,6 +40,9 @@ from view.style import (BASIS_TEXT, HARD_PHOTO_HELP_HTML, INSTA_TIP_HTML, THEME_
                         logo_html, note, num_badge, title)
 
 st.set_page_config(layout="wide", page_title="여긴어디", page_icon=None)
+# 화면에서 부르는 API는 하루 사용 한도를 지킨다 (core/usage.py, 한도는 core/config.py DAILY_LIMITS)
+enable_daily_limits()
+PUBLIC = is_public_deploy()  # 공개 사이트(Streamlit Community Cloud)인지
 
 TABS = ["사진 올리기", "위치 결과", "주변 정보", "장소 목록", "이동 정보"]
 MODE_LABELS = {"walk": "도보", "transit": "대중교통", "car": "자동차"}
@@ -89,8 +94,21 @@ def current_theme() -> str:
 # ---------------------------------------------------------------
 @st.cache_resource(show_spinner="글자 인식 모델을 불러오는 중이에요 (처음 한 번만)")
 def get_ocr_engine() -> EasyOcrEngine:
-    """EasyOCR Reader는 무거워서 앱 전체에서 한 번만 만든다."""
-    return EasyOcrEngine()
+    """EasyOCR Reader는 무거워서 앱 전체에서 한 번만 만든다 (모델은 처음 사진을 읽을 때 불러온다).
+    공개 사이트는 메모리가 2.7GB뿐이라 사진을 100만 화소 이하로 줄여 읽는다."""
+    return EasyOcrEngine(max_pixels=OCR_PUBLIC_MAX_PIXELS if PUBLIC else None)
+
+
+@st.cache_resource(show_spinner=False)
+def _public_cache() -> MemoryCache:
+    """공개 사이트용 API 응답 캐시: 방문자가 입력한 장소 이름·사진 위치가 든 요청을 디스크에 남기지 않고
+    메모리에만 둔다 (앱이 다시 시작되면 사라진다). 같은 검색은 다시 부르지 않아 하루 한도도 아낀다."""
+    return MemoryCache()
+
+
+def live_cache():
+    """데모가 아닐 때 장소 검색·길찾기 응답을 둘 캐시. 내 PC에서는 디스크(.cache/), 공개 사이트에서는 메모리."""
+    return _public_cache() if PUBLIC else None
 
 
 def is_demo() -> bool:
@@ -101,7 +119,7 @@ def get_searcher() -> KakaoPlaceSearcher:
     """장소 검색. 데모 모드에서는 저장된 응답만 쓰고 API를 부르지 않는다."""
     if is_demo():
         return KakaoPlaceSearcher(api_key="", cache=DiskCache(DEMO_API_CACHE, read_only=True), offline=True)
-    return KakaoPlaceSearcher()
+    return KakaoPlaceSearcher(cache=live_cache())
 
 
 def get_tour() -> TourApiClient:
@@ -112,7 +130,10 @@ def get_tour() -> TourApiClient:
 
 @st.cache_resource(show_spinner=False)
 def _image_matcher_resource():
-    """(확장) 이미지 유사도. open_clip이 설치되어 있지 않으면 None (기능만 빠지고 앱은 그대로)."""
+    """(확장) 이미지 유사도. open_clip이 설치되어 있지 않으면 None (기능만 빠지고 앱은 그대로).
+    설정 IMAGE_MATCH = "off"(Secrets 또는 환경변수)면 끈다: 공개 사이트에서 메모리가 모자랄 때 모델(약 600MB)을 안 불러오게."""
+    if get_setting("IMAGE_MATCH").lower() in ("0", "off", "false", "no"):
+        return None
     try:
         import open_clip  # noqa: F401  설치 여부만 확인 (모델은 실제로 쓸 때 불러온다)
     except ImportError:
@@ -143,7 +164,7 @@ def build_image_index(city: str) -> None:
         return
     missing = missing_keys(["TOUR_API_KEY"])
     if missing:
-        flash("TOUR_API_KEY가 .env에 없어서 관광지 대표 사진을 받을 수 없어요.", "warning")
+        flash("TOUR_API_KEY가 설정되어 있지 않아(.env 또는 Streamlit Secrets) 관광지 대표 사진을 받을 수 없어요.", "warning")
         return
     bar = st.progress(0.0, text="사진 모양 찾기 준비 중")
     try:
@@ -225,7 +246,7 @@ def run_locate() -> None:
         return
     missing = [] if is_demo() else missing_keys(["KAKAO_REST_API_KEY"])
     if missing:
-        flash(f"{', '.join(missing)}가 .env에 없어요. 장소 검색 없이는 위치를 찾기 어려워요. "
+        flash(f"{', '.join(missing)}가 설정되어 있지 않아요. 장소 검색 없이는 위치를 찾기 어려워요. "
               "사이드바의 '데모 모드로 체험하기'를 눌러 보세요.", "warning")
     bar = st.progress(0.0, text="준비 중")
     area = trip_area()
@@ -383,6 +404,10 @@ def image_match_panel() -> None:
             extra = " · 못 찾으면 전국에서도" if nation is not None else ""
             st.caption(f"📷 사진 모양 찾기 준비됨 · {city} 관광지 {len(idx):,}곳{extra}")
             return
+        if PUBLIC:  # 공개 사이트에서는 정답지를 새로 만들지 않는다 (수십 분, TourAPI 호출이 많고 메모리도 많이 쓴다)
+            if nation is not None:
+                st.caption(f"📷 사진 모양 찾기 준비됨 · 전국 관광지 {len(nation):,}곳과 비교")
+            return
         with st.popover("📷 사진 모양 찾기 준비", width="stretch"):
             st.markdown(f"**{city}** 관광지 대표 사진과 비교해 글자가 없는 사진의 위치도 찾아봐요.")
             st.caption(f"처음 한 번만: 모델 내려받기 약 {MODEL_DOWNLOAD_MB}MB(이미 받았으면 생략) · "
@@ -396,6 +421,8 @@ def image_match_panel() -> None:
     # 도시를 고르지 않았을 때: 전국 정답지
     if nation is not None:
         st.caption(f"📷 사진 모양 찾기 준비됨 · 전국 관광지 {len(nation):,}곳")
+        return
+    if PUBLIC:
         return
     status = matcher.partial_status(NATION)
     label = (f"📷 전국 정답지 이어서 만들기 ({status[0]:,}/{status[1]:,})" if status
@@ -495,6 +522,15 @@ def tab_upload() -> None:
             ingest_pasted(paste_box("paste_main", listen=False))
         st.markdown(INSTA_TIP_HTML, unsafe_allow_html=True)
     with right:
+        if not t.photos and not is_demo() and demo_trip_path().exists():
+            # 처음 들어온 사람이 데모 모드를 바로 찾게: 사이드바(휴대폰에서는 접혀 있음)뿐 아니라 첫 화면에도 둔다
+            with st.container(border=True, key="card-demo"):
+                st.markdown("**처음이신가요? 사진 없이 먼저 둘러보세요**")
+                st.markdown('<div class="ye-muted">예시 사진 3장과 장소 4곳(롯데월드 → 롯데월드몰 → 롯데월드타워 → 경복궁)으로 '
+                            '위치 찾기, 주변 정보, 이동 방법까지 모든 기능을 바로 볼 수 있어요.</div>',
+                            unsafe_allow_html=True)
+                st.button("데모 모드로 체험하기", type="primary", width="stretch", key="demo_btn_main",
+                          on_click=start_demo)
         with st.container(border=True, key="card-howto"):
             st.markdown("**이렇게 알려드려요**")
             st.markdown(
@@ -905,7 +941,7 @@ def get_planner() -> TravelPlanner:
         cache = DiskCache(DEMO_API_CACHE, read_only=True)
         return TravelPlanner({"car": KakaoCarProvider(api_key="", cache=cache, offline=True),
                               "transit": OdsayTransitProvider(api_key="", cache=cache, offline=True)})
-    return TravelPlanner({"car": KakaoCarProvider(), "transit": OdsayTransitProvider()})
+    return TravelPlanner({"car": KakaoCarProvider(cache=live_cache()), "transit": OdsayTransitProvider(cache=live_cache())})
 
 
 def leg_card(leg: TravelLeg, recommended: bool) -> str:
@@ -977,7 +1013,13 @@ def tab_travel(theme: str) -> None:
         if any(leg.mode == "transit" and not leg.estimated for leg in res.legs):
             st.caption("대중교통 정보: powered by www.ODsay.com")  # ODsay 운영정책 상표 사용 가이드
         if not is_demo():
-            st.caption(f"오늘 남은 대중교통 조회 {OdsayUsage().remaining()}회")
+            usage = OdsayUsage()
+            if usage.blocked():
+                # 공개 사이트처럼 ODsay에 등록되지 않은 IP에서는 대중교통을 조회할 수 없다 → 추정값 (이유를 계속 보여준다)
+                if not any(w == ApiError("key_or_ip", "ODsay").user_message for w in res.warnings):
+                    st.markdown(note(ApiError("key_or_ip", "ODsay").user_message, "warn"), unsafe_allow_html=True)
+            else:
+                st.caption(f"오늘 남은 대중교통 조회 {usage.remaining()}회")
         st.download_button("결과 저장하기(HTML)", data=export_html(), file_name="yeogin-eodi.html",
                            mime="text/html", type="primary", width="stretch", key="export_btn", on_click="ignore")
     with right:
