@@ -1,8 +1,9 @@
 # Claude 작업 산출물 (커밋하지 않음)
 Claude outputs/
 
-# 비밀 정보
+# 비밀 정보 (Streamlit Secrets도 커밋하지 않는다: Community Cloud에서는 앱 설정 화면에 붙여 넣는다)
 .env
+.streamlit/secrets.toml
 
 # Python
 __pycache__/
@@ -16,8 +17,13 @@ venv/
 .cache/
 data/cache/
 data/usage/
-# (확장) 이미지 유사도: 도시별 임베딩 캐시. TourAPI 사진은 저장하지도 커밋하지도 않는다
-data/image_index/
+# (확장) 이미지 유사도: 도시별 임베딩 정답지. TourAPI 사진 파일은 저장하지도 커밋하지도 않는다
+# 완성된 서울·전국 정답지(장소 정보 + 사진 모양 숫자)는 공개 배포에 필요해 커밋한다 (2026-12-18 사용자 확인)
+# 만들다 멈춘 중간 결과(_partial)와 다른 도시 정답지는 올리지 않는다
+data/image_index/*
+!data/image_index/서울/
+!data/image_index/전국/
+data/image_index/*/_partial/
 
 # 발표 시연용 사진 (자유 이용 사진이 섞일 수 있어 올리지 않음)
 demo/presentation_photos/
@@ -35,4 +41,4 @@ models/
 .idea/
 .DS_Store
 Thumbs.db
-data/place_names/
+# 영어 장소 이름 → 국문 이름 목록 (TourAPI 국문 제목, scripts/build_place_names.py) — 공개 배포에 필요해 커밋한다
