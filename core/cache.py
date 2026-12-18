@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -56,3 +58,38 @@ class DiskCache:
         response = fetch()
         self.set(namespace, params, response)
         return response
+
+
+class MemoryCache(DiskCache):
+    """디스크에 쓰지 않고 메모리에만 두는 캐시 (공개 사이트용, app.py).
+
+    방문자가 입력한 장소 이름이나 사진 위치가 든 요청이 서버 디스크에 남지 않게 한다.
+    메모리가 작은 서버(2.7GB)라 전체 크기(대략 max_mb)를 넘으면 오래된 것부터 버린다.
+    """
+
+    def __init__(self, max_mb: float = 30.0):
+        super().__init__(root=CACHE_DIR, read_only=False)
+        self.max_bytes = int(max_mb * 1024 * 1024)
+        self._items: "OrderedDict[str, str]" = OrderedDict()  # 키 → 응답 JSON 글자 (꺼낼 때마다 새 객체로)
+        self._size = 0
+        self._lock = threading.Lock()  # 여러 방문자가 같이 쓴다
+
+    def get(self, namespace: str, params: dict) -> Optional[Any]:
+        key = namespace + ":" + self.make_key(params)
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            self._items.move_to_end(key)  # 최근에 쓴 것은 뒤로 (버릴 때 앞에서부터)
+        return json.loads(item)
+
+    def set(self, namespace: str, params: dict, response: Any) -> None:
+        key = namespace + ":" + self.make_key(params)
+        raw = json.dumps(response, ensure_ascii=False)
+        with self._lock:
+            if key in self._items:
+                self._size -= len(self._items.pop(key))
+            self._items[key] = raw
+            self._size += len(raw)
+            while self._size > self.max_bytes and len(self._items) > 1:
+                self._size -= len(self._items.popitem(last=False)[1])

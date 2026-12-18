@@ -1,3 +1,7 @@
+# PyTorch는 CPU 전용 판을 받는다 (GPU용 기본 판은 2GB가 넘어 Streamlit Community Cloud 메모리·용량에 맞지 않는다).
+# 이 줄이 있으면 pip/uv가 아래 torch·torchvision을 CPU 전용 저장소에서 찾는다 (Windows·macOS는 원래 CPU 판이라 그대로)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 # 웹 화면
 streamlit>=1.50  # 1.67.0에서 확인
 streamlit-folium>=0.22
@@ -9,6 +13,10 @@ pillow-heif>=0.16
 
 # 글자 인식 (1주차 비교 실험 결과에 따라 변경 가능)
 easyocr>=1.7
+# easyocr·open_clip이 쓰는 PyTorch: 버전을 고정해 위 CPU 저장소의 판(2.15.0+cpu, 0.29.2+cpu)을 받게 한다
+# (download.pytorch.org/whl/cpu 에 Linux x86_64 · Python 3.11 판이 있는 것을 2026-12-18 확인)
+torch==2.15.0
+torchvision==0.29.2
 
 # 글자 유사도
 rapidfuzz>=3.0
@@ -18,7 +26,7 @@ requests>=2.31
 python-dotenv>=1.0
 
 # (확장) 이미지 유사도 위치 추정 — 없으면 이 기능만 빠지고 앱은 동작한다
-open_clip_torch>=4.2  # 4.2.2에서 확인 (torch는 easyocr과 함께 설치됨)
+open_clip_torch>=4.2  # 4.2.2에서 확인
 faiss-cpu>=1.8        # 1.16.0에서 확인. 없으면 NumPy로 같은 계산
 
 # 테스트

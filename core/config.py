@@ -1,6 +1,7 @@
-""".env 읽기와 공용 설정값.
+""".env·Streamlit Secrets 읽기와 공용 설정값.
 
-API 키는 .env 파일에만 두고, 코드에서는 get_key()로 읽는다.
+API 키는 내 PC에서는 .env 파일에, Streamlit Community Cloud에서는 앱의 Secrets 설정에 둔다.
+코드에서는 어느 쪽이든 get_key()로 읽는다 (Secrets → 환경변수(.env) 순서).
 API 코드값(카테고리 코드 등)은 공식 문서에서 확인한 값만 상수로 둔다.
 """
 from __future__ import annotations
@@ -36,9 +37,38 @@ API_KEY_NAMES = {
 }
 
 
+def _from_secrets(name: str) -> str:
+    """Streamlit Secrets(.streamlit/secrets.toml 또는 Community Cloud의 Secrets 설정)에서 값을 읽는다.
+    Secrets 파일이 없거나 Streamlit 밖(스크립트)에서 부르면 빈 문자열."""
+    try:
+        import streamlit as st
+
+        value = st.secrets.get(name)
+    except Exception:  # Secrets 파일 없음(StreamlitSecretNotFoundError), 형식 오류 등
+        return ""
+    return str(value).strip() if value is not None else ""
+
+
+def get_setting(name: str, default: str = "") -> str:
+    """설정값: Streamlit Secrets에 있으면 그것을, 없으면 환경변수(.env 포함)를 쓴다."""
+    return _from_secrets(name) or os.getenv(name, default).strip()
+
+
 def get_key(name: str) -> str:
-    """환경변수에서 API 키를 읽는다. 없으면 빈 문자열."""
-    return os.getenv(name, "").strip()
+    """API 키를 읽는다 (Secrets → 환경변수). 없으면 빈 문자열."""
+    return get_setting(name)
+
+
+def is_public_deploy() -> bool:
+    """누구나 들어오는 공개 사이트(Streamlit Community Cloud)에서 실행 중인지.
+
+    설정 PUBLIC_DEPLOY가 있으면 그 값(1/true/yes)을 따르고, 없으면 Community Cloud의 앱 폴더(/mount/src/)인지로 판단한다.
+    공개 사이트에서는 정답지 만들기 버튼을 숨기고, 사용자 입력이 든 API 응답을 디스크에 남기지 않는다.
+    """
+    flag = get_setting("PUBLIC_DEPLOY").lower()
+    if flag:
+        return flag in ("1", "true", "yes", "on")
+    return ROOT_DIR.as_posix().startswith("/mount/src/")
 
 
 # ---------------------------------------------------------------
@@ -93,8 +123,18 @@ WALK_KMH = 4.0               # 도보 평균 속도 (추정값 계산용)
 KAKAO_NAVI_URL = "https://apis-navi.kakaomobility.com/v1/directions"
 # ODsay 대중교통 길찾기 (lab.odsay.com/guide/releaseReference)
 ODSAY_TRANSIT_URL = "https://api.odsay.com/v1/api/searchPubTransPathT"
-ODSAY_DAILY_LIMIT = 30       # 무료(Basic) 하루 호출 제한
-ODSAY_SAFETY_MARGIN = 2      # 제한에 가까워지면(28회) 미리 멈춘다
+# 하루 사용 한도 (공개 사이트에서 키가 남용되지 않게). 넘으면 API를 부르지 않고 안내 문구 + 추정값·캐시로 대체한다
+# - ODsay: 무료(Basic) 하루 30회 중 25회만 쓴다 (항상 적용, 스크립트 포함)
+# - 나머지: 앱 화면에서만 적용 (build_demo·정답지 만들기 스크립트는 따로 확인받고 부른다)
+#   카카오 로컬은 사진 1장에 검색 5~15회, TourAPI는 주변 정보 한 곳에 10~20회 정도 쓴다 (2026-12-06 데모 만들기 실측)
+DAILY_LIMITS = {
+    "odsay": 25,          # 대중교통 길찾기
+    "kakao_local": 3000,  # 장소 검색 (카카오 무료 쿼터보다 훨씬 작게)
+    "kakao_navi": 300,    # 자동차 길찾기
+    "tourapi": 600,       # 주변 관광정보 (개발 계정 하루 1,000회보다 작게)
+}
+ODSAY_DAILY_LIMIT = DAILY_LIMITS["odsay"]
+ODSAY_SAFETY_MARGIN = 0      # 한도를 25회로 낮췄으므로 여유분은 따로 두지 않는다 (실제 제한 30회까지 5회 여유)
 DATA_DIR = ROOT_DIR / "data"
 USAGE_DIR = DATA_DIR / "usage"
 NEAR_KM = 1.0                # 이보다 가까우면 도보만 추천하고 다른 API는 부르지 않는다
@@ -105,6 +145,7 @@ SPEED_KMH = {"walk": 4.0, "transit": 15.0, "car": 40.0}  # 추정값 평균 속�
 # 위치 찾기 설정
 # ---------------------------------------------------------------
 OCR_MAX_SIDE = 1600          # OCR 전에 사진 긴 변을 이 크기로 줄인다
+OCR_PUBLIC_MAX_PIXELS = 1_000_000  # 공개 사이트(메모리 2.7GB)에서는 사진을 100만 화소 이하로 줄여 읽는다 (locate/ocr.py)
 OCR_MIN_CONFIDENCE = 0.4     # 이보다 낮은 신뢰도의 글자는 버린다
 OCR_MIN_LENGTH = 2           # 2글자 미만은 버린다
 MATCH_CONFIRM_SCORE = 70     # 사용자 입력과 검색 결과 이름의 유사도가 이 이상이면 확정

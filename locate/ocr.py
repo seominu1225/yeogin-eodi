@@ -14,8 +14,10 @@ OCR 엔진은 OcrEngine 인터페이스 뒤에 숨겨 두어, 비교 실험 결�
 from __future__ import annotations
 
 import re
+import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -98,12 +100,20 @@ class EasyOcrEngine(OcrEngine):
 
     name = "easyocr"
 
-    def __init__(self, langs: tuple[str, ...] = ("ko", "en"), gpu: bool = False, english_pass: bool = True):
+    def __init__(self, langs: tuple[str, ...] = ("ko", "en"), gpu: bool = False, english_pass: bool = True,
+                 max_pixels: Optional[int] = None):
         self.langs = list(langs)
         self.gpu = gpu
         self.english_pass = english_pass
+        # 사진 크기 상한(픽셀 수). 글자 위치 찾기(CRAFT)는 사진 넓이에 비례해 메모리를 쓴다:
+        # 1600×1600 사진 한 장에 약 2.1GB, 100만 화소(약 1000×1000)면 약 1GB (2026-12-18 실측, docs/dev_log.md).
+        # 메모리가 작은 공개 사이트(Community Cloud 2.7GB)에서만 줄인다. None이면 OCR_MAX_SIDE만 적용
+        self.max_pixels = max_pixels
         self._reader = None
         self._en_reader = None
+        # 앱에서는 이 엔진 하나를 모든 방문자가 같이 쓴다 (st.cache_resource).
+        # 동시에 두 장을 읽으면 메모리가 두 배로 들므로 한 번에 한 장씩 읽는다
+        self._lock = threading.Lock()
 
     def _get_reader(self):
         if self._reader is None:
@@ -130,6 +140,10 @@ class EasyOcrEngine(OcrEngine):
         return out
 
     def read(self, img: Image.Image) -> list[RawOcr]:
+        with self._lock:
+            return self._read(img)
+
+    def _read(self, img: Image.Image) -> list[RawOcr]:
         arr = np.array(img.convert("RGB"))
         raws = self._to_raws(self._get_reader().readtext(arr))
         # 영어 글자가 보이면 영어 전용 모델로 한 번 더 읽는다 (영상 자막처럼 테두리 있는 영어 문장을 한국어+영어 모델은
@@ -158,12 +172,16 @@ class EasyOcrEngine(OcrEngine):
         return raws
 
 
-def prepare_image(img: Image.Image, max_side: int = OCR_MAX_SIDE) -> Image.Image:
-    """회전 바로잡기 + 긴 변을 max_side로 줄이기 (작은 사진은 그대로)."""
+def prepare_image(img: Image.Image, max_side: int = OCR_MAX_SIDE, max_pixels: Optional[int] = None) -> Image.Image:
+    """회전 바로잡기 + 긴 변을 max_side로 줄이기 (작은 사진은 그대로).
+    max_pixels를 주면 넓이(가로×세로)도 그 이하가 되게 줄인다 (메모리가 작은 공개 사이트용)."""
     img = ImageOps.exif_transpose(img).convert("RGB")
     scale = max_side / max(img.size)
+    if max_pixels:
+        scale = min(scale, (max_pixels / (img.width * img.height)) ** 0.5)
     if scale < 1:
-        img = img.resize((round(img.width * scale), round(img.height * scale)))
+        # 내림(int): 반올림하면 넓이가 max_pixels를 살짝 넘을 수 있다 (1e-6은 0.4×4000=1599.999… 같은 소수 오차 보정)
+        img = img.resize((max(1, int(img.width * scale + 1e-6)), max(1, int(img.height * scale + 1e-6))))
     return img
 
 
@@ -422,6 +440,6 @@ def merge_sign_lines(texts: list[OcrText]) -> list[str]:
 
 def run_ocr(engine: OcrEngine, img: Image.Image) -> list[OcrText]:
     """사진 한 장을 OCR하고 정제한 결과를 돌려준다."""
-    prepared = prepare_image(img)
+    prepared = prepare_image(img, max_pixels=getattr(engine, "max_pixels", None))
     raws = engine.read(prepared)
     return clean_ocr_results(raws, prepared.size)

@@ -14,6 +14,7 @@ import requests
 from core.cache import DiskCache
 from core.config import KAKAO_LOCAL_BASE, KAKAO_MAX_RADIUS_M, KAKAO_MAX_SIZE, get_key
 from core.errors import ApiError
+from core.usage import spend
 from core.models import Coord, SearchHit
 
 
@@ -70,6 +71,7 @@ class KakaoPlaceSearcher(PlaceSearcher):
             raise ApiError("offline", self.API_NAME)
         if not self.api_key:
             raise ApiError("no_key", self.API_NAME, "KAKAO_REST_API_KEY")
+        spend("kakao_local", self.API_NAME)  # 공개 사이트 하루 한도 (넘으면 안내 문구)
         try:
             res = requests.get(
                 f"{KAKAO_LOCAL_BASE}/{path}",

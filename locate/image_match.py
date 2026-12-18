@@ -18,6 +18,7 @@ import io
 import json
 import re
 import shutil
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -140,6 +141,7 @@ class OpenClipEmbedder(ImageEmbedder):
         self.name = f"{model_name}/{pretrained}"
         self._model = None
         self._preprocess = None
+        self._lock = threading.Lock()  # 앱에서는 모든 방문자가 같이 쓰므로 한 번에 하나씩 (메모리 절약)
 
     def _load(self):
         if self._model is None:
@@ -152,6 +154,10 @@ class OpenClipEmbedder(ImageEmbedder):
         return self._model, self._preprocess
 
     def embed(self, images: list[Image.Image]) -> np.ndarray:
+        with self._lock:
+            return self._embed(images)
+
+    def _embed(self, images: list[Image.Image]) -> np.ndarray:
         import torch
         model, preprocess = self._load()
         out = []

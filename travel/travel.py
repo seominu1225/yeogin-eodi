@@ -12,7 +12,6 @@ TravelPlanner가 규칙을 적용한다.
 """
 from __future__ import annotations
 
-import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import date
@@ -30,10 +29,10 @@ from core.config import (
     ODSAY_SAFETY_MARGIN,
     ODSAY_TRANSIT_URL,
     SPEED_KMH,
-    USAGE_DIR,
     get_key,
 )
 from core.errors import ApiError
+from core.usage import DailyUsage, spend
 from core.models import Place, TravelLeg
 
 MODE_ORDER = ("walk", "transit", "car")
@@ -105,6 +104,7 @@ class KakaoCarProvider(TravelProvider):
             raise ApiError("offline", self.API_NAME)
         if not self.api_key:
             raise ApiError("no_key", self.API_NAME, "KAKAO_REST_API_KEY")
+        spend("kakao_navi", self.API_NAME)  # 공개 사이트 하루 한도 (넘으면 추정값)
         try:
             res = requests.get(KAKAO_NAVI_URL, headers={"Authorization": f"KakaoAK {self.api_key}"},
                                params=params, timeout=self.timeout)
@@ -131,41 +131,13 @@ class KakaoCarProvider(TravelProvider):
 # ---------------------------------------------------------------
 # ODsay 대중교통 (하루 30회)
 # ---------------------------------------------------------------
-class OdsayUsage:
-    """오늘 ODsay 호출 횟수를 로컬 파일에 기록한다. 날짜가 바뀌면 0부터."""
+class OdsayUsage(DailyUsage):
+    """오늘 ODsay 호출 횟수를 로컬 파일에 기록한다 (core/usage.py). 날짜가 바뀌면 0부터.
+    하루 30회 제한 중 25회까지만 쓴다 (core/config.py DAILY_LIMITS)."""
 
-    def __init__(self, folder: Path = USAGE_DIR, limit: int = ODSAY_DAILY_LIMIT, margin: int = ODSAY_SAFETY_MARGIN,
+    def __init__(self, folder: Optional[Path] = None, limit: int = ODSAY_DAILY_LIMIT, margin: int = ODSAY_SAFETY_MARGIN,
                  today: Optional[date] = None):
-        self.folder = Path(folder)
-        self.limit = limit
-        self.margin = margin
-        self.today = today or date.today()
-
-    @property
-    def path(self) -> Path:
-        return self.folder / f"odsay_{self.today:%Y%m%d}.json"
-
-    def used(self) -> int:
-        try:
-            return int(json.loads(self.path.read_text(encoding="utf-8")).get("count", 0))
-        except (OSError, ValueError):
-            return 0
-
-    def remaining(self) -> int:
-        return max(0, self.limit - self.used())
-
-    def can_call(self) -> bool:
-        """제한에 가까워지면(남은 횟수가 여유분 이하) 미리 멈춘다."""
-        return self.remaining() > self.margin
-
-    def record(self) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"count": self.used() + 1}), encoding="utf-8")
-
-    def exhaust(self) -> None:
-        """제한 오류를 받으면 오늘은 더 부르지 않는다."""
-        self.folder.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"count": self.limit}), encoding="utf-8")
+        super().__init__("odsay", limit, margin, folder, today)
 
 
 TRAFFIC_WALK, TRAFFIC_SUBWAY, TRAFFIC_BUS = 3, 1, 2
@@ -225,8 +197,11 @@ class OdsayTransitProvider(TravelProvider):
             raise ApiError("offline", self.API_NAME)
         if not self.api_key:
             raise ApiError("no_key", self.API_NAME, "ODSAY_API_KEY")
+        if self.usage.blocked():
+            # 조금 전 키·IP 인증에 실패했다 (예: 공개 사이트의 IP가 ODsay에 등록되지 않음). 다시 불러도 실패하므로 부르지 않는다
+            raise ApiError("key_or_ip", self.API_NAME, "인증 실패 뒤 잠시 멈춤")
         if not self.usage.can_call():
-            raise ApiError("quota", self.API_NAME, f"오늘 남은 횟수 {self.usage.remaining()}")
+            raise ApiError("daily_limit", self.API_NAME, f"오늘 남은 횟수 {self.usage.remaining()}")
         params = {"SX": f"{a.coord.lng:.6f}", "SY": f"{a.coord.lat:.6f}", "EX": f"{b.coord.lng:.6f}",
                   "EY": f"{b.coord.lat:.6f}", "OPT": 0,
                   "apiKey": self.api_key}  # 키에 '/' 등이 있어 URL에 직접 붙이지 않고 params로 넘긴다
@@ -250,6 +225,7 @@ class OdsayTransitProvider(TravelProvider):
         msg = str(err.get("msg") or err.get("message") or "")
         if "ApiKeyAuthFailed" in msg or "auth" in msg.lower():
             kind = "key_or_ip"
+            self.usage.block(kind, minutes=60)  # 등록되지 않은 IP에서 계속 부르지 않게 1시간 멈춘다
         elif "limit" in msg.lower() or code == "429":
             kind = "quota"
             self.usage.exhaust()

@@ -27,6 +27,7 @@ from core.config import (
     get_key,
 )
 from core.errors import ApiError
+from core.usage import spend
 from core.models import Coord, Place, Recommendation
 from locate.place_search import PlaceSearcher
 
@@ -75,6 +76,7 @@ class TourApiClient:
             raise ApiError("offline", self.API_NAME)
         if not self.service_key:
             raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
+        spend("tourapi", self.API_NAME)  # 공개 사이트 하루 한도 (넘으면 안내 문구)
         if self.max_calls is not None and self.calls_made >= self.max_calls:
             raise ApiError("quota", self.API_NAME, f"이번 실행 호출 한도 {self.max_calls}회")
         self.calls_made += 1
@@ -154,6 +156,7 @@ class TourApiClient:
             raise ApiError("offline", self.API_NAME)
         if not self.service_key:
             raise ApiError("no_key", self.API_NAME, "TOUR_API_KEY")
+        spend("tourapi", self.API_NAME)
         try:
             res = requests.get(
                 f"{TOUR_API_BASE}/{TOUR_LOCATION_OP}",
